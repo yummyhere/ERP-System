@@ -1,0 +1,69 @@
+<Window x:Class="BeamTextileERP.Wpf.TaxConfigDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tax Configuration" Width="540" Height="470"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,0,10,12">
+                <TextBlock Text="Tax Code" FontWeight="SemiBold"/><TextBlock Text="Required. Unique tax rule code" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="CodeBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Tax Type" FontWeight="SemiBold"/><TextBlock Text="Choose the applicable tax category" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="TypeBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,12">
+                <TextBlock Text="Tax Name" FontWeight="SemiBold"/><TextBlock Text="Required. Full tax rule name" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="NameBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Margin="0,0,10,12">
+                <TextBlock Text="Rate (%)" FontWeight="SemiBold"/><TextBlock Text="Percentage, from 0 to 100" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="RateBox" Height="34" Margin="0,4,0,0" Padding="8,5" Text="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Effective From" FontWeight="SemiBold"/><TextBlock Text="Date this tax rate begins" FontSize="11" Foreground="#6B7280"/>
+                <DatePicker x:Name="EffectiveDatePicker" Height="34" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,0,0,12">
+                <TextBlock Text="Linked GL Account (Optional)" FontWeight="SemiBold"/><TextBlock Text="Ledger account where tax is posted" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="AccountBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="4" Grid.ColumnSpan="2">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <CheckBox x:Name="DefaultBox" Content="Set as Default Invoice Tax" Margin="0,0,24,0"/>
+                    <CheckBox x:Name="ActiveBox" Content="Active" IsChecked="True"/>
+                </StackPanel>
+                <TextBlock Text="Notes" FontWeight="SemiBold"/><TextBlock Text="Optional. Internal tax or legal note" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="NotesBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+                <TextBlock x:Name="ErrorText" Foreground="#D64545" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="96" Height="36" Margin="0,0,8,0" Click="Cancel_Click"/>
+            <Button Content="Save" Width="96" Height="36" Background="#173B57" Foreground="White" BorderThickness="0" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

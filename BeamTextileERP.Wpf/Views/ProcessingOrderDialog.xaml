@@ -1,0 +1,79 @@
+<Window x:Class="BeamTextileERP.Wpf.ProcessingOrderDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Processing Order" Width="580" Height="500"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,0,10,12">
+                <TextBlock Text="Order #" FontWeight="SemiBold"/><TextBlock Text="Required. Unique processing order number" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="OrderNoBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Order Date" FontWeight="SemiBold"/><TextBlock Text="Date work is dispatched" FontSize="11" Foreground="#6B7280"/>
+                <DatePicker x:Name="DatePicker" Height="34" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Margin="0,0,10,12">
+                <TextBlock Text="Mill / Processor Name" FontWeight="SemiBold"/><TextBlock Text="Name of mill or outside processor" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="ProcessorBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Process Type" FontWeight="SemiBold"/><TextBlock Text="Select dyeing, printing, or other process" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="ProcessTypeBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Margin="0,0,10,12">
+                <TextBlock Text="Fabric Item" FontWeight="SemiBold"/><TextBlock Text="Fabric sent for processing" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="FabricBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Status" FontWeight="SemiBold"/><TextBlock Text="Current processing stage" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="StatusBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="3" Margin="0,0,10,12">
+                <TextBlock Text="Input Quantity" FontWeight="SemiBold"/><TextBlock Text="Quantity sent to processor" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="InputQtyBox" Height="34" Margin="0,4,0,0" Padding="8,5" Text="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Output Quantity" FontWeight="SemiBold"/><TextBlock Text="Expected or received quantity" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="OutputQtyBox" Height="34" Margin="0,4,0,0" Padding="8,5" Text="0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="4" Margin="0,0,10,12">
+                <TextBlock Text="Processing Rate (per unit)" FontWeight="SemiBold"/><TextBlock Text="Charge agreed per base unit" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="RateBox" Height="34" Margin="0,4,0,0" Padding="8,5" Text="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Remarks" FontWeight="SemiBold"/><TextBlock Text="Optional. Instructions or notes" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="RemarksBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText" Grid.Row="5" Grid.ColumnSpan="2" Foreground="#D64545" TextWrapping="Wrap"/>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="96" Height="36" Margin="0,0,8,0" Click="Cancel_Click"/>
+            <Button Content="Save Order" Width="115" Height="36" Background="#173B57" Foreground="White" BorderThickness="0" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

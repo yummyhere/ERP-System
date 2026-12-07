@@ -1,0 +1,56 @@
+<Window x:Class="BeamTextileERP.Wpf.CustomerEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Customer" Width="650" Height="650"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="24">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,12,12">
+                <TextBlock Text="Customer Code" FontWeight="SemiBold"/><TextBlock Text="Required. Short unique code, e.g. CUST-001" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="CodeBox" Height="36" Margin="0,5,0,0" ToolTip="Enter a unique customer code; it cannot be duplicated."/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Customer Name" FontWeight="SemiBold"/><TextBlock Text="Required. Full company or person name" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="NameBox" Height="36" Margin="0,5,0,0" ToolTip="Enter the customer's complete trading name."/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,12,12">
+                <TextBlock Text="Contact Person" FontWeight="SemiBold"/><TextBlock Text="Optional. Name of the responsible person" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="ContactBox" Height="36" Margin="0,5,0,0" ToolTip="Person or accounts contact for this customer."/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Phone" FontWeight="SemiBold"/><TextBlock Text="Optional. Mobile or landline number" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="PhoneBox" Height="36" Margin="0,5,0,0" ToolTip="Example: 0300-1234567"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Margin="0,0,12,12">
+                <TextBlock Text="Address" FontWeight="SemiBold"/><TextBlock Text="Optional. Office or delivery address" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="AddressBox" Height="36" Margin="0,5,0,0" ToolTip="Enter street, area, and building information."/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="City" FontWeight="SemiBold"/><TextBlock Text="Optional. Customer's city or area" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="CityBox" Height="36" Margin="0,5,0,0" ToolTip="Example: Lahore or Karachi"/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Margin="0,0,12,12">
+                <TextBlock Text="NTN" FontWeight="SemiBold"/><TextBlock Text="Optional. National Tax Number" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="NtnBox" Height="36" Margin="0,5,0,0" ToolTip="Enter NTN digits if registered for income tax."/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="STRN" FontWeight="SemiBold"/><TextBlock Text="Optional. Sales Tax Registration Number" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="StrnBox" Height="36" Margin="0,5,0,0" ToolTip="Enter STRN if registered for sales tax."/>
+            </StackPanel>
+            <StackPanel Grid.Row="4" Margin="0,0,12,12">
+                <TextBlock Text="Credit Limit" FontWeight="SemiBold"/><TextBlock Text="Maximum invoice credit allowed; 0 for none" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="CreditLimitBox" Height="36" Margin="0,5,0,0" Text="0" ToolTip="Enter a number only, for example 50000. Use 0 for no credit limit."/>
+            </StackPanel>
+            <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Credit Days" FontWeight="SemiBold"/><TextBlock Text="Payment period in days; 0 for immediate" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="CreditDaysBox" Height="36" Margin="0,5,0,0" Text="0" ToolTip="Enter whole days only, for example 30."/>
+            </StackPanel>
+            <StackPanel Grid.Row="5" Margin="0,0,12,12">
+                <TextBlock Text="Opening Balance" FontWeight="SemiBold"/><TextBlock Text="Amount already receivable at system start" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/><TextBox x:Name="OpeningBalanceBox" Height="36" Margin="0,5,0,0" Text="0" ToolTip="Enter an existing receivable amount. Use 0 if no opening balance exists."/>
+            </StackPanel>
+            <CheckBox x:Name="ActiveBox" Grid.Row="5" Grid.Column="1" Content="Active" IsChecked="True" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ErrorText" Grid.Row="6" Grid.ColumnSpan="2" Foreground="#D64545" TextWrapping="Wrap"/>
+        </Grid>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="Cancel" Width="100" Height="38" Margin="0,0,8,0" Click="Cancel_Click"/>
+            <Button Content="Save" Width="100" Height="38" Background="#173B57" Foreground="White" BorderThickness="0" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

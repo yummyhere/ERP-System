@@ -1,0 +1,49 @@
+<UserControl x:Class="BeamTextileERP.Wpf.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Business Overview" FontSize="18" FontWeight="SemiBold" Foreground="#18212B"/>
+                    <TextBlock Text="Live position from customers, suppliers, inventory, and posted vouchers" FontSize="12" Foreground="#7B8794" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Right" HorizontalAlignment="Right" Background="#EDF7F2" BorderBrush="#B7DFC8" BorderThickness="1" CornerRadius="6" Padding="10,7">
+                    <TextBlock Text="● LIVE DATA" FontSize="11" FontWeight="SemiBold" Foreground="#18865B" VerticalAlignment="Center"/>
+                </Border>
+            </DockPanel>
+            <UniformGrid Columns="4" Margin="0,0,0,14">
+                <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                    <StackPanel><TextBlock Text="Customer Receivables" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock x:Name="ReceivableValue" Text="PKR 0.00" Style="{StaticResource MetricValue}"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="5,0">
+                    <StackPanel><TextBlock Text="Supplier Payables" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock x:Name="PayableValue" Text="PKR 0.00" Style="{StaticResource MetricValue}"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="5,0">
+                    <StackPanel><TextBlock Text="Inventory Value" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock x:Name="InventoryValue" Text="PKR 0.00" Style="{StaticResource MetricValue}"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="10,0,0,0">
+                    <StackPanel><TextBlock Text="Posted Vouchers" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock x:Name="VoucherValue" Text="0" Style="{StaticResource MetricValue}"/></StackPanel>
+                </Border>
+            </UniformGrid>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Recent Transactions" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <DataGrid x:Name="TransactionsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              Height="380" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Binding="{Binding VoucherDate, StringFormat='{}{0:dd-MMM-yyyy}'}" Width="120"/>
+                            <DataGridTextColumn Header="Voucher" Binding="{Binding VoucherNumber}" Width="150"/>
+                            <DataGridTextColumn Header="Module" Binding="{Binding SourceModule}" Width="150"/>
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

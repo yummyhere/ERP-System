@@ -1,0 +1,58 @@
+<UserControl x:Class="BeamTextileERP.Wpf.SalesInvoiceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="1.3*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBox x:Name="SearchBox" Width="250" Height="38" Padding="9"
+                         ToolTip="Search sales invoice number or customer name." TextChanged="SearchBox_TextChanged"/>
+                <Button Content="New Sales Invoice" Height="38" Margin="10,0,0,0" Padding="16,0"
+                        Background="#18865B" Foreground="White" BorderThickness="0" Click="NewInvoice_Click"/>
+                <Button Content="Mark Paid" Height="38" Margin="8,0,0,0" Padding="14,0"
+                        Background="#173B57" Foreground="White" BorderThickness="0" Click="MarkPaid_Click"/>
+                <Button Content="Print / PDF" Height="38" Margin="8,0,0,0" Padding="14,0"
+                        Background="#DDE9F2" Foreground="#173B57" BorderBrush="#B8C8D6" BorderThickness="1" Click="PrintPdf_Click"/>
+            </StackPanel>
+            <TextBlock x:Name="SummaryText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                       VerticalAlignment="Center" Foreground="#5E6C7B" FontWeight="SemiBold"/>
+        </DockPanel>
+
+        <DataGrid x:Name="InvoicesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                  SelectionMode="Single" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                  SelectionChanged="InvoicesGrid_SelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Invoice #" Binding="{Binding InvoiceNumber}" Width="130"/>
+                <DataGridTextColumn Header="Date" Binding="{Binding InvoiceDate, StringFormat='{}{0:dd-MMM-yyyy}'}" Width="105"/>
+                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="2*"/>
+                <DataGridTextColumn Header="Due Date" Binding="{Binding DueDate, StringFormat='{}{0:dd-MMM-yyyy}'}" Width="105"/>
+                <DataGridTextColumn Header="Subtotal" Binding="{Binding Subtotal, StringFormat='{}{0:N2}'}" Width="115"/>
+                <DataGridTextColumn Header="Tax" Binding="{Binding TaxAmount, StringFormat='{}{0:N2}'}" Width="100"/>
+                <DataGridTextColumn Header="Total" Binding="{Binding TotalAmount, StringFormat='{}{0:N2}'}" Width="125"/>
+                <DataGridTextColumn Header="Received" Binding="{Binding ReceivedAmount, StringFormat='{}{0:N2}'}" Width="115"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock Grid.Row="2" Text="Invoice Line Items" FontSize="14" FontWeight="SemiBold"
+                   Foreground="#18212B" Margin="0,12,0,6"/>
+
+        <DataGrid x:Name="LinesGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
+                  GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Code" Binding="{Binding ItemCode}" Width="100"/>
+                <DataGridTextColumn Header="Fabric Item" Binding="{Binding ItemName}" Width="2*"/>
+                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="85"/>
+                <DataGridTextColumn Header="Quantity" Binding="{Binding Quantity, StringFormat='{}{0:N2}'}" Width="110"/>
+                <DataGridTextColumn Header="Unit Price" Binding="{Binding UnitPrice, StringFormat='{}{0:N2}'}" Width="120"/>
+                <DataGridTextColumn Header="Line Total" Binding="{Binding LineTotal, StringFormat='{}{0:N2}'}" Width="130"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

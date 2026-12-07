@@ -1,0 +1,69 @@
+<Window x:Class="BeamTextileERP.Wpf.JournalVoucherDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New Journal Voucher" Width="760" Height="560"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="180"/>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,10,0">
+                <TextBlock Text="Voucher Number" FontWeight="SemiBold"/><TextBlock Text="Required. Unique journal number" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="VoucherNoBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                <TextBlock Text="Voucher Date" FontWeight="SemiBold"/><TextBlock Text="Date transaction is recorded" FontSize="11" Foreground="#6B7280"/>
+                <DatePicker x:Name="DatePicker" Height="34" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Narration / Description" FontWeight="SemiBold"/><TextBlock Text="Required. Explain the journal purpose" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="DescriptionBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <ComboBox x:Name="AccountBox" Width="260" Height="34" VerticalContentAlignment="Center" ToolTip="Select the ledger account for this line."/> 
+            <TextBox x:Name="LineDescBox" Width="160" Height="34" Margin="8,0,0,0" Padding="8,5" ToolTip="Optional description for this account line; for example Freight."/>
+            <TextBox x:Name="DebitBox" Width="95" Height="34" Margin="8,0,0,0" Padding="8,5" Text="0" ToolTip="Debit amount. Usually leave one side as 0."/>
+            <TextBox x:Name="CreditBox" Width="95" Height="34" Margin="8,0,0,0" Padding="8,5" Text="0" ToolTip="Credit amount. Usually leave one side as 0."/>
+            <Button Content="Add Line" Height="34" Margin="8,0,0,0" Padding="14,0"
+                    Background="#18865B" Foreground="White" BorderThickness="0" Click="AddLine_Click"/>
+        </StackPanel>
+
+        <DataGrid x:Name="LinesGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Account" Binding="{Binding AccountDisplay}" Width="2*"/>
+                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.5*"/>
+                <DataGridTextColumn Header="Debit" Binding="{Binding Debit, StringFormat='{}{0:N2}'}" Width="110"/>
+                <DataGridTextColumn Header="Credit" Binding="{Binding Credit, StringFormat='{}{0:N2}'}" Width="110"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <DockPanel Grid.Row="3" Margin="0,10,0,8">
+            <Button Content="Remove Selected Line" Height="32" Padding="12,0" Click="RemoveLine_Click"/>
+            <TextBlock x:Name="BalanceSummaryText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                       VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#173B57"/>
+        </DockPanel>
+
+        <DockPanel Grid.Row="4">
+            <TextBlock x:Name="ErrorText" Foreground="#D64545" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Width="96" Height="36" Margin="0,0,8,0" Click="Cancel_Click"/>
+                <Button Content="Post Voucher" Width="120" Height="36" Background="#173B57" Foreground="White"
+                        BorderThickness="0" Click="Post_Click"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

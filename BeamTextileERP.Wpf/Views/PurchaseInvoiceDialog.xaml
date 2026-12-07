@@ -1,0 +1,82 @@
+<Window x:Class="BeamTextileERP.Wpf.PurchaseInvoiceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New Purchase Invoice" Width="780" Height="590"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="145"/>
+                <ColumnDefinition Width="145"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="95"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Invoice #" FontWeight="SemiBold"/><TextBlock Text="Required. Unique purchase invoice number" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="InvoiceNoBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                <TextBlock Text="Invoice Date" FontWeight="SemiBold"/><TextBlock Text="Date supplier bill is received" FontSize="11" Foreground="#6B7280"/>
+                <DatePicker x:Name="InvoiceDatePicker" Height="34" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                <TextBlock Text="Due Date" FontWeight="SemiBold"/><TextBlock Text="Supplier payment deadline" FontSize="11" Foreground="#6B7280"/>
+                <DatePicker x:Name="DueDatePicker" Height="34" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                <TextBlock Text="Supplier" FontWeight="SemiBold"/><TextBlock Text="Required. Select supplier account" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="SupplierBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+                <TextBlock Text="Tax (%)" FontWeight="SemiBold"/><TextBlock Text="Enter 0 or tax percentage" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="TaxRateBox" Height="34" Margin="0,4,0,0" Padding="8,5" Text="0" TextChanged="TaxRateBox_TextChanged"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <StackPanel Width="280">
+                <TextBlock Text="Fabric Item" FontWeight="SemiBold"/><TextBlock x:Name="FabricHint" Text="Select an active fabric item" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,2,0,4"/>
+                <ComboBox x:Name="FabricBox" Height="34" VerticalContentAlignment="Center" ToolTip="Select a fabric item, or add one under Fabric Items first." SelectionChanged="FabricBox_SelectionChanged"/>
+            </StackPanel>
+            <TextBox x:Name="QtyBox" Width="100" Height="34" Margin="8,0,0,0" Padding="8,5" Text="1" ToolTip="Quantity"/>
+            <TextBox x:Name="CostBox" Width="120" Height="34" Margin="8,0,0,0" Padding="8,5" Text="0" ToolTip="Unit Cost"/>
+            <Button x:Name="AddLineButton" Content="Add Line" Height="34" Margin="8,0,0,0" Padding="14,0"
+                    Background="#18865B" Foreground="White" BorderThickness="0" Click="AddLine_Click"/>
+        </StackPanel>
+
+        <DataGrid x:Name="LinesGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Code" Binding="{Binding ItemCode}" Width="95"/>
+                <DataGridTextColumn Header="Fabric Item" Binding="{Binding ItemName}" Width="2*"/>
+                <DataGridTextColumn Header="Quantity" Binding="{Binding Quantity, StringFormat='{}{0:N2}'}" Width="100"/>
+                <DataGridTextColumn Header="Unit Cost" Binding="{Binding UnitCost, StringFormat='{}{0:N2}'}" Width="115"/>
+                <DataGridTextColumn Header="Line Total" Binding="{Binding LineTotal, StringFormat='{}{0:N2}'}" Width="130"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <DockPanel Grid.Row="3" Margin="0,10,0,8">
+            <Button Content="Remove Line" Height="32" Padding="12,0" Click="RemoveLine_Click"/>
+            <TextBlock x:Name="TotalsText" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                       VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#173B57"/>
+        </DockPanel>
+
+        <DockPanel Grid.Row="4">
+            <TextBlock x:Name="ErrorText" Foreground="#D64545" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="470"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Width="96" Height="36" Margin="0,0,8,0" Click="Cancel_Click"/>
+                <Button Content="Save &amp; Post" Width="125" Height="36" Background="#173B57" Foreground="White"
+                        BorderThickness="0" Click="Save_Click"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

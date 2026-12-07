@@ -1,0 +1,78 @@
+<UserControl x:Class="BeamTextileERP.Wpf.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14" Padding="18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="0,0,12,12">
+                    <TextBlock Text="Company Name" FontWeight="SemiBold"/><TextBlock Text="Legal or trading name shown in reports" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="CompanyNameBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,12,12">
+                    <TextBlock Text="Company NTN" FontWeight="SemiBold"/><TextBlock Text="Optional. Company income tax number" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="NtnBox" Height="34" Margin="0,4,0,0" Padding="8,5" ToolTip="Enter the company's National Tax Number, or leave blank."/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,0,0,12">
+                    <TextBlock Text="Company STRN" FontWeight="SemiBold"/><TextBlock Text="Optional. Company sales tax number" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="StrnBox" Height="34" Margin="0,4,0,0" Padding="8,5" ToolTip="Enter the company's Sales Tax Registration Number, or leave blank."/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Margin="0,0,12,12">
+                    <TextBlock Text="Functional Currency" FontWeight="SemiBold"/><TextBlock Text="Primary currency, for example PKR" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="CurrencyBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,12,12">
+                    <TextBlock Text="Sales Invoice Prefix" FontWeight="SemiBold"/><TextBlock Text="Prefix for sales numbers, for example SI" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="SalesPrefixBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                    <TextBlock Text="Purchase Invoice Prefix" FontWeight="SemiBold"/><TextBlock Text="Prefix for purchase numbers, for example PI" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="PurchasePrefixBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Margin="0,0,12,0">
+                    <TextBlock Text="Default Warehouse" FontWeight="SemiBold"/><TextBlock Text="Warehouse used for opening and default entries" FontSize="11" Foreground="#6B7280"/>
+                    <TextBox x:Name="WarehouseBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,12,4">
+                    <CheckBox x:Name="AutoPostBox" Content="Auto-Post Journals on Invoices"/>
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                    <Button Content="Save Settings" Height="36" Padding="18,0" Background="#18865B"
+                            Foreground="White" BorderThickness="0" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TextBlock Grid.Row="1" Text="All System Settings" FontSize="15" FontWeight="SemiBold"
+                   Foreground="#18212B" Margin="0,0,0,8"/>
+
+        <DataGrid x:Name="SettingsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="120"/>
+                <DataGridTextColumn Header="Setting Key" Binding="{Binding Key}" Width="190"/>
+                <DataGridTextColumn Header="Current Value" Binding="{Binding Value}" Width="180"/>
+                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2.2*"/>
+                <DataGridTextColumn Header="Last Updated (UTC)" Binding="{Binding UpdatedDisplay}" Width="155"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

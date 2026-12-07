@@ -1,0 +1,79 @@
+<Window x:Class="BeamTextileERP.Wpf.CashBankDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cash &amp; Bank Entry" Width="580" Height="500"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,0,10,12">
+                <TextBlock Text="Voucher #" FontWeight="SemiBold"/><TextBlock Text="Required. Unique cash or bank voucher" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="VoucherNoBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Transaction Date" FontWeight="SemiBold"/><TextBlock Text="Date money moves" FontSize="11" Foreground="#6B7280"/>
+                <DatePicker x:Name="DatePicker" Height="34" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Margin="0,0,10,12">
+                <TextBlock Text="Transaction Type" FontWeight="SemiBold"/><TextBlock Text="Cash or bank receipt/payment" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="TypeBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Payment Method" FontWeight="SemiBold"/><TextBlock Text="Cash, cheque, transfer, or card" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="MethodBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Margin="0,0,10,12">
+                <TextBlock Text="Cash / Bank Account" FontWeight="SemiBold"/><TextBlock Text="Select actual cash or bank ledger" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="AccountBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Offset Account (Customer / Supplier / Expense)" FontWeight="SemiBold"/><TextBlock Text="Select the opposite accounting account" FontSize="11" Foreground="#6B7280"/>
+                <ComboBox x:Name="OffsetAccountBox" Height="34" Margin="0,4,0,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="3" Margin="0,0,10,12">
+                <TextBlock Text="Party Name" FontWeight="SemiBold"/><TextBlock Text="Optional. Customer or supplier name" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="PartyBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+            <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Cheque / Reference #" FontWeight="SemiBold"/><TextBlock Text="Optional. Cheque or transaction reference" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="RefBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="4" Margin="0,0,10,12">
+                <TextBlock Text="Amount (PKR)" FontWeight="SemiBold"/><TextBlock Text="Positive amount only" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="AmountBox" Height="34" Margin="0,4,0,0" Padding="8,5" Text="0"/>
+            </StackPanel>
+            <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,12">
+                <TextBlock Text="Narration" FontWeight="SemiBold"/><TextBlock Text="Short reason for the transaction" FontSize="11" Foreground="#6B7280"/>
+                <TextBox x:Name="NarrationBox" Height="34" Margin="0,4,0,0" Padding="8,5"/>
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText" Grid.Row="5" Grid.ColumnSpan="2" Foreground="#D64545" TextWrapping="Wrap"/>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Width="96" Height="36" Margin="0,0,8,0" Click="Cancel_Click"/>
+            <Button Content="Post Entry" Width="115" Height="36" Background="#173B57" Foreground="White" BorderThickness="0" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
