@@ -1,0 +1,440 @@
+@page "/suppliers"
+@page "/fabrics"
+@page "/accounts"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject BeamTextileERP.Infrastructure.Persistence.BeamDbContext Db
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+<section class="page-heading">
+    <div><span class="page-kicker">Masters</span><h1>@Title</h1></div>
+</section>
+
+@if (!string.IsNullOrEmpty(_actionMessage)) { <div class="action-status">@_actionMessage</div> }
+
+<section class="panel">
+    @if (_loading)
+    {
+        <div class="loading-state">Loading records...</div>
+    }
+    else if (RouteName == "suppliers")
+    {
+        @if (_supplierEditing)
+        {
+            <section class="panel form-panel supplier-editor">
+                <div class="panel-header"><h2>Supplier</h2><button class="text-button" @onclick="CancelSupplier">Close</button></div>
+                <div class="form-grid">
+                    <label>Supplier Code<span>Required. Unique code, e.g. SUP-001</span><input @bind="_supplierModel.Code" /></label>
+                    <label>Supplier Name<span>Required. Full supplier or company name</span><input @bind="_supplierModel.Name" /></label>
+                    <label>Contact Person<span>Optional. Accounts or sales contact</span><input @bind="_supplierModel.ContactPerson" /></label>
+                    <label>Phone<span>Optional. Mobile or landline</span><input @bind="_supplierModel.Phone" /></label>
+                    <label>Address<span>Optional. Supplier office address</span><input @bind="_supplierModel.Address" /></label>
+                    <label>NTN<span>Optional. National Tax Number</span><input @bind="_supplierModel.Ntn" /></label>
+                    <label>STRN<span>Optional. Sales Tax Number</span><input @bind="_supplierModel.Strn" /></label>
+                    <label>Payment Terms (Days)<span>Days before payment is due; 0 for cash</span><input type="number" @bind="_supplierModel.PaymentTermsDays" /></label>
+                    <label>Opening Balance<span>Existing payable amount; 0 if none</span><input type="number" step="0.01" @bind="_supplierModel.OpeningBalance" /></label>
+                    <label class="check-label"><input type="checkbox" @bind="_supplierModel.IsActive" /> Active</label>
+                </div>
+                @if (!string.IsNullOrEmpty(_supplierError)) { <div class="form-error">@_supplierError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelSupplier">Cancel</button><button class="primary-button" @onclick="SaveSupplierAsync">Save</button></div>
+            </section>
+        }
+
+        <div class="module-toolbar"><button class="primary-button" @onclick="NewSupplier">Add Supplier</button></div>
+        <div class="table-wrap">
+            <table><thead><tr><th>Code</th><th>Name</th><th>Contact</th><th>Phone</th><th>Payment terms</th><th>Status</th></tr></thead>
+            <tbody>@foreach (var item in Suppliers) { <tr @ondblclick="() => EditSupplier(item)"><td>@item.Code</td><td><strong>@item.Name</strong></td><td>@item.ContactPerson</td><td>@item.Phone</td><td>@item.PaymentTermsDays days</td><td><span class="status @(item.IsActive ? "active" : "inactive")">@(item.IsActive ? "Active" : "Inactive")</span></td></tr> }</tbody></table>
+        </div>
+    }
+    else if (RouteName == "fabrics")
+    {
+        @if (_fabricEditing)
+        {
+            <section class="panel form-panel supplier-editor">
+                <div class="panel-header"><h2>Fabric Item</h2><button class="text-button" @onclick="CancelFabric">Close</button></div>
+                <div class="form-grid">
+                    <label>Item Code<span>Required. Unique fabric code</span><input @bind="_fabricModel.Code" /></label>
+                    <label>Fabric Name<span>Required. Descriptive fabric name</span><input @bind="_fabricModel.Name" /></label>
+                    <label>Fabric Quality<span>Optional. Quality or grade</span><input @bind="_fabricModel.Quality" /></label>
+                    <label>Construction<span>Optional. Weave or construction</span><input @bind="_fabricModel.Construction" /></label>
+                    <label>Design Reference<span>Optional. Design or shade code</span><input @bind="_fabricModel.DesignReference" /></label>
+                    <label>Lot Number<span>Optional. Supplier or mill lot</span><input @bind="_fabricModel.LotNumber" /></label>
+                    <label>Base Unit<span>Required. Unit used for stock</span><select @bind="_fabricModel.BaseUnit"><option>Yards</option><option>Meters</option><option>Kilograms</option><option>Pounds</option><option>Suits</option></select></label>
+                    <label>Reorder Level<span>Stock quantity for reorder warning</span><input type="number" step="0.01" @bind="_fabricModel.ReorderLevel" /></label>
+                    <label>Purchase Rate<span>Standard buying rate per base unit</span><input type="number" step="0.01" @bind="_fabricModel.PurchaseRate" /></label>
+                    <label>Selling Rate<span>Standard selling rate per base unit</span><input type="number" step="0.01" @bind="_fabricModel.SellingRate" /></label>
+                    <label class="check-label"><input type="checkbox" @bind="_fabricModel.IsActive" /> Active</label>
+                </div>
+                @if (!string.IsNullOrEmpty(_fabricError)) { <div class="form-error">@_fabricError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelFabric">Cancel</button><button class="primary-button" @onclick="SaveFabricAsync">Save</button></div>
+            </section>
+        }
+
+        <div class="module-toolbar"><button class="primary-button" @onclick="NewFabric" >Add Fabric Item</button></div>
+        <div class="table-wrap">
+            <table><thead><tr><th>Code</th><th>Name</th><th>Quality</th><th>Unit</th><th class="number">Purchase</th><th class="number">Selling</th><th class="number">Reorder</th><th>Status</th></tr></thead>
+            <tbody>@foreach (var item in Fabrics) { <tr @ondblclick="() => EditFabric(item)"><td>@item.Code</td><td><strong>@item.Name</strong></td><td>@item.Quality</td><td>@item.BaseUnit</td><td class="number">@item.PurchaseRate.ToString("N2")</td><td class="number">@item.SellingRate.ToString("N2")</td><td class="number">@item.ReorderLevel.ToString("N2")</td><td><span class="status @(item.IsActive ? "active" : "inactive")">@(item.IsActive ? "Active" : "Inactive")</span></td></tr> }</tbody></table>
+        </div>
+    }
+    else
+    {
+        @if (_accountEditing)
+        {
+            <section class="panel form-panel account-editor">
+                <div class="panel-header"><h2>@(_accountModel.Id == 0 ? "Chart of Account" : "Chart of Account")</h2><button class="text-button" @onclick="CancelAccount">Close</button></div>
+                <div class="form-grid">
+                    <label>Account Code<span>Required. Unique account code</span><input @bind="_accountModel.Code" /></label>
+                    <label>Account Type<span>Choose Assets, Liabilities, Equity, Revenue, or Expenses</span><select @bind="_accountModel.AccountType"><option>@AccountType.Assets</option><option>@AccountType.Liabilities</option><option>@AccountType.Equity</option><option>@AccountType.Revenue</option><option>@AccountType.Expenses</option></select></label>
+                    <label class="full-span">Account Name<span>Required. Full ledger account name</span><input @bind="_accountModel.Name" /></label>
+                    <label class="full-span">Parent Account (Optional)<span>Use this to place the account under a summary account</span><select @bind="_parentAccountId"><option value="">(None)</option>@foreach (var parent in _parents) { <option value="@parent.Id">@parent.Code - @parent.Name</option> }</select></label>
+                    <label class="check-label"><input type="checkbox" @bind="_accountModel.IsPostingAccount" /> Allow Journal Posting</label>
+                    <label class="check-label"><input type="checkbox" @bind="_accountModel.IsActive" /> Active</label>
+                </div>
+                @if (!string.IsNullOrEmpty(_accountError)) { <div class="form-error">@_accountError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelAccount">Cancel</button><button class="primary-button" @onclick="SaveAccountAsync">Save</button></div>
+            </section>
+        }
+
+        <div class="account-toolbar">
+            <div class="toolbar account-search"><input @bind="_accountSearch" @bind:event="oninput" placeholder="Search by code or account name" /><select @bind="_accountTypeFilter"><option>All</option>@foreach (var type in Enum.GetNames<AccountType>()) { <option>@type</option> }</select><button class="primary-button" @onclick="NewAccount">Add Account</button></div>
+            <span class="account-summary">@(FilteredAccountRows.Count()) accounts (@(FilteredAccountRows.Count(x => x.IsPostingAccount)) posting)</span>
+        </div>
+
+        <div class="table-wrap">
+            <table><thead><tr><th>Code</th><th>Account Name</th><th>Account Type</th><th>Parent Account</th><th>Posting</th><th>Active</th><th class="number">Total Debit</th><th class="number">Total Credit</th><th class="number">Net Balance</th></tr></thead>
+            <tbody>@foreach (var item in FilteredAccountRows) { <tr @ondblclick="() => EditAccount(item.Entity)"><td>@item.Code</td><td><strong>@item.Name</strong></td><td>@item.AccountType</td><td>@item.ParentName</td><td><input type="checkbox" checked="@item.IsPostingAccount" disabled /></td><td><input type="checkbox" checked="@item.IsActive" disabled /></td><td class="number">@item.TotalDebit.ToString("N2")</td><td class="number">@item.TotalCredit.ToString("N2")</td><td class="number">@item.NetBalance.ToString("N2")</td></tr> }</tbody></table>
+        </div>
+    }
+</section>
+
+@code {
+    private bool _loading = true;
+    private string RouteName = "suppliers";
+    private string _accountSearch = string.Empty;
+    private string _accountTypeFilter = "All";
+    private bool _accountEditing;
+    private Account _accountModel = new();
+    private List<Account> Accounts = new();
+    private List<Account> _parents = new();
+    private string? _parentAccountId;
+    private string? _accountError;
+    private string? _actionMessage;
+    private bool _supplierEditing;
+    private Supplier _supplierModel = new();
+    private string? _supplierError;
+    private bool _fabricEditing;
+    private FabricItem _fabricModel = new();
+    private string? _fabricError;
+    private string Title => RouteName switch { "fabrics" => "Fabric Items", "accounts" => "Chart of Accounts", _ => "Suppliers" };
+    private List<Supplier> Suppliers = new();
+    private List<FabricItem> Fabrics = new();
+    private List<AccountRow> AccountRows = new();
+
+    private IEnumerable<AccountRow> FilteredAccountRows => AccountRows.Where(x =>
+        (string.IsNullOrWhiteSpace(_accountSearch) || x.Code.Contains(_accountSearch, StringComparison.OrdinalIgnoreCase) || x.Name.Contains(_accountSearch, StringComparison.OrdinalIgnoreCase)) &&
+        (_accountTypeFilter == "All" || x.AccountType == _accountTypeFilter));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        await LoadRouteAsync();
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadRouteAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadRouteAsync()
+    {
+        RouteName = new Uri(Navigation.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        Suppliers = await Db.Suppliers.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        Fabrics = await Db.FabricItems.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        await LoadAccountsAsync();
+        _loading = false;
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void ShowAction()
+    {
+        _actionMessage = "Action is ready for this module.";
+    }
+
+    private void NewSupplier()
+    {
+        _supplierModel = new Supplier { PaymentTermsDays = 0, OpeningBalance = 0m, IsActive = true };
+        _supplierError = null;
+        _supplierEditing = true;
+    }
+
+    private void EditSupplier(Supplier supplier)
+    {
+        _supplierModel = new Supplier
+        {
+            Id = supplier.Id,
+            Code = supplier.Code,
+            Name = supplier.Name,
+            ContactPerson = supplier.ContactPerson,
+            Phone = supplier.Phone,
+            Address = supplier.Address,
+            Ntn = supplier.Ntn,
+            Strn = supplier.Strn,
+            OpeningBalance = supplier.OpeningBalance,
+            PaymentTermsDays = supplier.PaymentTermsDays,
+            IsActive = supplier.IsActive
+        };
+        _supplierError = null;
+        _supplierEditing = true;
+    }
+
+    private void CancelSupplier() => _supplierEditing = false;
+
+    private async Task SaveSupplierAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_supplierModel.Code) || string.IsNullOrWhiteSpace(_supplierModel.Name))
+        {
+            _supplierError = "Supplier code and name are required.";
+            return;
+        }
+
+        try
+        {
+            var code = _supplierModel.Code.Trim();
+            var duplicate = await Db.Suppliers.AnyAsync(x => x.Code == code && x.Id != _supplierModel.Id);
+            if (duplicate)
+            {
+                _supplierError = "Supplier code already exists.";
+                return;
+            }
+
+            Supplier supplier;
+            if (_supplierModel.Id == 0)
+            {
+                supplier = new Supplier();
+                Db.Suppliers.Add(supplier);
+            }
+            else
+            {
+                supplier = await Db.Suppliers.FindAsync(_supplierModel.Id) ?? new Supplier();
+            }
+
+            supplier.Code = code;
+            supplier.Name = _supplierModel.Name.Trim();
+            supplier.ContactPerson = string.IsNullOrWhiteSpace(_supplierModel.ContactPerson) ? null : _supplierModel.ContactPerson.Trim();
+            supplier.Phone = string.IsNullOrWhiteSpace(_supplierModel.Phone) ? null : _supplierModel.Phone.Trim();
+            supplier.Address = string.IsNullOrWhiteSpace(_supplierModel.Address) ? null : _supplierModel.Address.Trim();
+            supplier.Ntn = string.IsNullOrWhiteSpace(_supplierModel.Ntn) ? null : _supplierModel.Ntn.Trim();
+            supplier.Strn = string.IsNullOrWhiteSpace(_supplierModel.Strn) ? null : _supplierModel.Strn.Trim();
+            supplier.PaymentTermsDays = _supplierModel.PaymentTermsDays;
+            supplier.OpeningBalance = _supplierModel.OpeningBalance;
+            supplier.IsActive = _supplierModel.IsActive;
+            supplier.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            Suppliers = await Db.Suppliers.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+            _supplierEditing = false;
+            _actionMessage = null;
+        }
+        catch (DbUpdateException)
+        {
+            _supplierError = "The supplier could not be saved.";
+        }
+    }
+
+    private void NewFabric()
+    {
+        _fabricModel = new FabricItem { BaseUnit = "Yards", IsActive = true };
+        _fabricError = null;
+        _fabricEditing = true;
+    }
+
+    private void EditFabric(FabricItem fabric)
+    {
+        _fabricModel = new FabricItem
+        {
+            Id = fabric.Id,
+            Code = fabric.Code,
+            Name = fabric.Name,
+            Quality = fabric.Quality,
+            Construction = fabric.Construction,
+            DesignReference = fabric.DesignReference,
+            LotNumber = fabric.LotNumber,
+            BaseUnit = fabric.BaseUnit,
+            PurchaseRate = fabric.PurchaseRate,
+            SellingRate = fabric.SellingRate,
+            ReorderLevel = fabric.ReorderLevel,
+            IsActive = fabric.IsActive
+        };
+        _fabricError = null;
+        _fabricEditing = true;
+    }
+
+    private void CancelFabric() => _fabricEditing = false;
+
+    private async Task SaveFabricAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_fabricModel.Code) || string.IsNullOrWhiteSpace(_fabricModel.Name))
+        {
+            _fabricError = "Item code and fabric name are required.";
+            return;
+        }
+
+        try
+        {
+            var code = _fabricModel.Code.Trim();
+            var duplicate = await Db.FabricItems.AnyAsync(x => x.Code == code && x.Id != _fabricModel.Id);
+            if (duplicate)
+            {
+                _fabricError = "Fabric item code already exists.";
+                return;
+            }
+
+            FabricItem fabric;
+            if (_fabricModel.Id == 0)
+            {
+                fabric = new FabricItem();
+                Db.FabricItems.Add(fabric);
+            }
+            else
+            {
+                fabric = await Db.FabricItems.FindAsync(_fabricModel.Id) ?? new FabricItem();
+            }
+
+            fabric.Code = code;
+            fabric.Name = _fabricModel.Name.Trim();
+            fabric.Quality = string.IsNullOrWhiteSpace(_fabricModel.Quality) ? null : _fabricModel.Quality.Trim();
+            fabric.Construction = string.IsNullOrWhiteSpace(_fabricModel.Construction) ? null : _fabricModel.Construction.Trim();
+            fabric.DesignReference = string.IsNullOrWhiteSpace(_fabricModel.DesignReference) ? null : _fabricModel.DesignReference.Trim();
+            fabric.LotNumber = string.IsNullOrWhiteSpace(_fabricModel.LotNumber) ? null : _fabricModel.LotNumber.Trim();
+            fabric.BaseUnit = _fabricModel.BaseUnit;
+            fabric.PurchaseRate = _fabricModel.PurchaseRate;
+            fabric.SellingRate = _fabricModel.SellingRate;
+            fabric.ReorderLevel = _fabricModel.ReorderLevel;
+            fabric.IsActive = _fabricModel.IsActive;
+            fabric.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            Fabrics = await Db.FabricItems.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+            _fabricEditing = false;
+        }
+        catch (DbUpdateException)
+        {
+            _fabricError = "The fabric item could not be saved.";
+        }
+    }
+
+    private async Task LoadAccountsAsync()
+    {
+        Accounts = await Db.Accounts.Include(x => x.ParentAccount).AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        _parents = Accounts.Where(x => x.IsActive).ToList();
+
+        var postedLines = await Db.JournalVoucherLines
+            .Include(x => x.JournalVoucher)
+            .Where(x => x.JournalVoucher.Status == VoucherStatus.Posted)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var totals = postedLines
+            .GroupBy(x => x.AccountId)
+            .ToDictionary(group => group.Key, group => new
+            {
+                Debit = group.Sum(x => x.Debit),
+                Credit = group.Sum(x => x.Credit)
+            });
+
+        AccountRows = Accounts.Select(account =>
+        {
+            var debit = totals.TryGetValue(account.Id, out var total) ? total!.Debit : 0m;
+            var credit = totals.TryGetValue(account.Id, out var totalCredit) ? totalCredit!.Credit : 0m;
+            var parentName = account.ParentAccount is null ? "-" : $"{account.ParentAccount.Code} - {account.ParentAccount.Name}";
+            return new AccountRow(account, account.Code, account.Name, account.AccountType.ToString(), parentName,
+                account.IsPostingAccount, account.IsActive, debit, credit, debit - credit);
+        }).ToList();
+    }
+
+    private async Task NewAccount()
+    {
+        _accountModel = new Account { AccountType = AccountType.Assets, IsPostingAccount = true, IsActive = true };
+        _parents = Accounts.Where(x => x.IsActive).ToList();
+        _parentAccountId = null;
+        _accountError = null;
+        _accountEditing = true;
+    }
+
+    private void EditAccount(Account account)
+    {
+        _accountModel = new Account
+        {
+            Id = account.Id,
+            Code = account.Code,
+            Name = account.Name,
+            AccountType = account.AccountType,
+            ParentAccountId = account.ParentAccountId,
+            IsPostingAccount = account.IsPostingAccount,
+            IsActive = account.IsActive
+        };
+        _parents = Accounts.Where(x => x.IsActive && x.Id != account.Id).ToList();
+        _parentAccountId = account.ParentAccountId?.ToString();
+        _accountError = null;
+        _accountEditing = true;
+    }
+
+    private void CancelAccount() => _accountEditing = false;
+
+    private async Task SaveAccountAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_accountModel.Code) || string.IsNullOrWhiteSpace(_accountModel.Name))
+        {
+            _accountError = "Account code and name are required.";
+            return;
+        }
+
+        try
+        {
+            var code = _accountModel.Code.Trim();
+            var exists = await Db.Accounts.AnyAsync(x => x.Code == code && x.Id != _accountModel.Id);
+            if (exists)
+            {
+                _accountError = "Account code already exists.";
+                return;
+            }
+
+            Account account;
+            if (_accountModel.Id == 0)
+            {
+                account = new Account();
+                Db.Accounts.Add(account);
+            }
+            else
+            {
+                account = await Db.Accounts.FindAsync(_accountModel.Id) ?? new Account();
+            }
+
+            account.Code = code;
+            account.Name = _accountModel.Name.Trim();
+            account.AccountType = _accountModel.AccountType;
+            account.ParentAccountId = long.TryParse(_parentAccountId, out var parentId) ? parentId : null;
+            account.IsPostingAccount = _accountModel.IsPostingAccount;
+            account.IsActive = _accountModel.IsActive;
+            account.UpdatedAtUtc = DateTime.UtcNow;
+
+            await Db.SaveChangesAsync();
+            _accountEditing = false;
+            await LoadAccountsAsync();
+        }
+        catch (DbUpdateException)
+        {
+            _accountError = "The account could not be saved.";
+        }
+    }
+
+    private sealed record AccountRow(Account Entity, string Code, string Name, string AccountType, string ParentName,
+        bool IsPostingAccount, bool IsActive, decimal TotalDebit, decimal TotalCredit, decimal NetBalance);
+}

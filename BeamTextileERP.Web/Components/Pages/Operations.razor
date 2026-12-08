@@ -1,0 +1,494 @@
+@page "/sales"
+@page "/purchases"
+@page "/inventory"
+@page "/processing"
+@page "/cash-bank"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject BeamTextileERP.Infrastructure.Persistence.BeamDbContext Db
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+<section class="page-heading">
+    <div><span class="page-kicker">Operations</span><h1>@Title</h1></div>
+</section>
+
+@if (!string.IsNullOrEmpty(_actionMessage)) { <div class="action-status">@_actionMessage</div> }
+
+<section class="panel">
+    @if (_loading)
+    {
+        <div class="loading-state">Loading records...</div>
+    }
+    else if (RouteName == "sales")
+    {
+        @if (_salesEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>New Sales Invoice</h2><button class="text-button" @onclick="CancelSales">Close</button></div>
+                <div class="form-grid">
+                    <label>Invoice #<input @bind="_salesNumber" /></label>
+                    <label>Invoice Date<input type="date" @bind="_salesDate" /></label>
+                    <label>Customer<select @bind="_salesCustomerId">@foreach (var customer in CustomersList) { <option value="@customer.Id">@customer.Name</option> }</select></label>
+                    <label>Fabric Item<select @bind="_salesFabricId">@foreach (var fabric in FabricsList) { <option value="@fabric.Id">@fabric.Code - @fabric.Name</option> }</select></label>
+                    <label>Quantity<input type="number" step="0.01" @bind="_salesQuantity" /></label>
+                    <label>Unit Price<input type="number" step="0.01" @bind="_salesPrice" /></label>
+                    <label>Tax (%)<input type="number" step="0.01" @bind="_salesTaxRate" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_salesError)) { <div class="form-error">@_salesError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelSales">Cancel</button><button class="primary-button" @onclick="SaveSalesAsync">Save &amp; Post</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><input class="module-search" placeholder="Search sales invoice number or customer name" /><button class="primary-button" @onclick="NewSales">New Sales Invoice</button><button class="navy-button" @onclick="ShowAction">Mark Paid</button><button class="soft-button" @onclick="ShowAction">Print / PDF</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Status</th><th class="number">Subtotal</th><th class="number">Tax</th><th class="number">Total</th></tr></thead>
+        <tbody>@foreach (var item in Sales) { <tr><td><strong>@item.InvoiceNumber</strong></td><td>@item.InvoiceDate.ToString("dd MMM yyyy")</td><td>@item.Customer.Name</td><td>@item.Status</td><td class="number">@item.Subtotal.ToString("N2")</td><td class="number">@item.TaxAmount.ToString("N2")</td><td class="number">@item.TotalAmount.ToString("N2")</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "purchases")
+    {
+        @if (_purchaseEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>New Purchase Invoice</h2><button class="text-button" @onclick="CancelPurchase">Close</button></div>
+                <div class="form-grid">
+                    <label>Invoice #<input @bind="_purchaseNumber" /></label>
+                    <label>Invoice Date<input type="date" @bind="_purchaseDate" /></label>
+                    <label>Supplier<select @bind="_purchaseSupplierId">@foreach (var supplier in SuppliersList) { <option value="@supplier.Id">@supplier.Name</option> }</select></label>
+                    <label>Fabric Item<select @bind="_purchaseFabricId">@foreach (var fabric in FabricsList) { <option value="@fabric.Id">@fabric.Code - @fabric.Name</option> }</select></label>
+                    <label>Quantity<input type="number" step="0.01" @bind="_purchaseQuantity" /></label>
+                    <label>Unit Cost<input type="number" step="0.01" @bind="_purchaseCost" /></label>
+                    <label>Tax (%)<input type="number" step="0.01" @bind="_purchaseTaxRate" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_purchaseError)) { <div class="form-error">@_purchaseError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelPurchase">Cancel</button><button class="primary-button" @onclick="SavePurchaseAsync">Save &amp; Post</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><input class="module-search" placeholder="Search purchase invoice number or supplier name" /><button class="primary-button" @onclick="NewPurchase">New Purchase Invoice</button><button class="navy-button" @onclick="ShowAction">Mark Paid</button><button class="soft-button" @onclick="ShowAction">Print / PDF</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Status</th><th class="number">Subtotal</th><th class="number">Tax</th><th class="number">Total</th></tr></thead>
+        <tbody>@foreach (var item in Purchases) { <tr><td><strong>@item.InvoiceNumber</strong></td><td>@item.InvoiceDate.ToString("dd MMM yyyy")</td><td>@item.Supplier.Name</td><td>@item.Status</td><td class="number">@item.Subtotal.ToString("N2")</td><td class="number">@item.TaxAmount.ToString("N2")</td><td class="number">@item.TotalAmount.ToString("N2")</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "inventory")
+    {
+        @if (_stockEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>Stock Adjustment / Opening Stock</h2><button class="text-button" @onclick="CancelStock">Close</button></div>
+                <div class="form-grid">
+                    <label>Fabric Item<span>Select the fabric whose stock is changing</span><select @bind="_stockFabricId">@foreach (var fabric in FabricsList) { <option value="@fabric.Id">@fabric.Code - @fabric.Name</option> }</select></label>
+                    <label>Movement Type<span>Opening, adjustment in, or adjustment out</span><select @bind="_stockMovementType"><option>Opening</option><option>AdjustmentIn</option><option>AdjustmentOut</option></select></label>
+                    <label>Movement Date<span>Date the stock movement occurred</span><input type="date" @bind="_stockDate" /></label>
+                    <label>Reference #<span>Optional. Voucher or source document number</span><input @bind="_stockReference" /></label>
+                    <label>Warehouse<span>Storage location for this movement</span><input @bind="_stockWarehouse" /></label>
+                    <label>Quantity<span>Quantity in the fabric base unit</span><input type="number" step="0.01" @bind="_stockQuantity" /></label>
+                    <label>Unit Cost<span>Cost per base unit</span><input type="number" step="0.01" @bind="_stockCost" /></label>
+                    <label class="full-span">Remarks<span>Optional. Reason or note</span><input @bind="_stockRemarks" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_stockError)) { <div class="form-error">@_stockError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelStock">Cancel</button><button class="primary-button" @onclick="SaveStockAsync">Save Movement</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><input class="module-search" placeholder="Search fabric code, name, warehouse, or stock reference" /><button class="primary-button" @onclick="NewStock">Stock Adjustment / Opening</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Fabric</th><th>Movement</th><th>Reference</th><th>Warehouse</th><th class="number">In</th><th class="number">Out</th><th class="number">Cost</th></tr></thead>
+        <tbody>@foreach (var item in Movements) { <tr><td>@item.MovementDate.ToString("dd MMM yyyy")</td><td><strong>@item.FabricItem.Name</strong></td><td>@item.MovementType</td><td>@item.ReferenceNumber</td><td>@item.Warehouse</td><td class="number">@item.QuantityIn.ToString("N2")</td><td class="number">@item.QuantityOut.ToString("N2")</td><td class="number">@item.TotalCost.ToString("N2")</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "processing")
+    {
+        @if (_processingEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>Processing Order</h2><button class="text-button" @onclick="CancelProcessing">Close</button></div>
+                <div class="form-grid">
+                    <label>Order #<span>Required. Unique processing order number</span><input @bind="_processingModel.OrderNumber" /></label>
+                    <label>Order Date<span>Date work is dispatched</span><input type="date" @bind="_processingModel.OrderDate" /></label>
+                    <label>Mill / Processor Name<span>Name of mill or outside processor</span><input @bind="_processingModel.ProcessorName" /></label>
+                    <label>Process Type<span>Select dyeing, printing, or other process</span><select @bind="_processingModel.ProcessType"><option>Dyeing</option><option>Bleaching</option><option>Printing</option><option>Finishing</option><option>Weaving</option><option>Sizing</option></select></label>
+                    <label>Fabric Item<span>Fabric sent for processing</span><select @bind="_processingFabricId">@foreach (var fabric in FabricsList) { <option value="@fabric.Id">@fabric.Code - @fabric.Name</option> }</select></label>
+                    <label>Status<span>Current processing stage</span><select @bind="_processingModel.Status"><option>Pending</option><option>InProgress</option><option>Completed</option><option>Cancelled</option></select></label>
+                    <label>Input Quantity<span>Quantity sent to processor</span><input type="number" step="0.01" @bind="_processingModel.InputQuantity" /></label>
+                    <label>Output Quantity<span>Expected or received quantity</span><input type="number" step="0.01" @bind="_processingModel.OutputQuantity" /></label>
+                    <label>Processing Rate (per unit)<span>Charge agreed per base unit</span><input type="number" step="0.01" @bind="_processingModel.ProcessingRate" /></label>
+                    <label>Remarks<span>Optional. Instructions or notes</span><input @bind="_processingModel.Remarks" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_processingError)) { <div class="form-error">@_processingError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelProcessing">Cancel</button><button class="primary-button" @onclick="SaveProcessingAsync">Save Order</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><button class="primary-button" @onclick="NewProcessing">New Processing Order</button><button class="navy-button" @onclick="ShowAction">Mark Completed</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Processor</th><th>Fabric</th><th>Process</th><th class="number">Input</th><th class="number">Output</th><th>Status</th></tr></thead>
+        <tbody>@foreach (var item in Processing) { <tr><td><strong>@item.OrderNumber</strong></td><td>@item.OrderDate.ToString("dd MMM yyyy")</td><td>@item.ProcessorName</td><td>@item.FabricItem.Name</td><td>@item.ProcessType</td><td class="number">@item.InputQuantity.ToString("N2")</td><td class="number">@item.OutputQuantity.ToString("N2")</td><td>@item.Status</td></tr> }</tbody></table></div>
+    }
+    else
+    {
+        @if (_cashEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>New Cash / Bank Entry</h2><button class="text-button" @onclick="CancelCash">Close</button></div>
+                <div class="form-grid">
+                    <label>Voucher #<input @bind="_cashVoucher" /></label>
+                    <label>Transaction Date<input type="date" @bind="_cashDate" /></label>
+                    <label>Transaction Type<select @bind="_cashType"><option>CashReceipt</option><option>CashPayment</option><option>BankReceipt</option><option>BankPayment</option></select></label>
+                    <label>Cash/Bank Account<select @bind="_cashAccountId">@foreach (var account in AccountsList) { <option value="@account.Id">@account.Code - @account.Name</option> }</select></label>
+                    <label>Offset Account<select @bind="_cashOffsetId">@foreach (var account in AccountsList) { <option value="@account.Id">@account.Code - @account.Name</option> }</select></label>
+                    <label>Party Name<input @bind="_cashParty" /></label>
+                    <label>Payment Method<select @bind="_cashMethod"><option>Cash</option><option>Cheque</option><option>Bank Transfer</option><option>Online / IBFT</option></select></label>
+                    <label>Amount<input type="number" step="0.01" @bind="_cashAmount" /></label>
+                    <label class="full-span">Narration<input @bind="_cashNarration" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_cashError)) { <div class="form-error">@_cashError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelCash">Cancel</button><button class="primary-button" @onclick="SaveCashAsync">Post Entry</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><button class="primary-button" @onclick="NewCash">New Cash / Bank Entry</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Type</th><th>Party</th><th>Method</th><th class="number">Amount</th></tr></thead>
+        <tbody>@foreach (var item in CashTransactions) { <tr><td><strong>@item.VoucherNumber</strong></td><td>@item.TransactionDate.ToString("dd MMM yyyy")</td><td>@item.TransactionType</td><td>@item.PartyName</td><td>@item.PaymentMethod</td><td class="number">@item.Amount.ToString("N2")</td></tr> }</tbody></table></div>
+    }
+</section>
+
+@code {
+    private bool _loading = true;
+    private string? _actionMessage;
+    private string RouteName = "sales";
+    private string Title => RouteName switch { "purchases" => "Purchase Invoices", "inventory" => "Inventory", "processing" => "Processing", "cash-bank" => "Cash & Bank", _ => "Sales Invoices" };
+    private List<SalesInvoice> Sales = new();
+    private List<PurchaseInvoice> Purchases = new();
+    private List<InventoryMovement> Movements = new();
+    private List<ProcessingOrder> Processing = new();
+    private List<CashBankTransaction> CashTransactions = new();
+    private List<FabricItem> FabricsList = new();
+    private bool _stockEditing;
+    private string? _stockFabricId;
+    private string _stockMovementType = "Opening";
+    private DateTime _stockDate = DateTime.Today;
+    private string _stockReference = string.Empty;
+    private string _stockWarehouse = "Main Warehouse";
+    private decimal _stockQuantity;
+    private decimal _stockCost;
+    private string? _stockRemarks;
+    private string? _stockError;
+    private bool _processingEditing;
+    private ProcessingOrder _processingModel = new();
+    private string? _processingFabricId;
+    private string? _processingError;
+    private List<Customer> CustomersList = new();
+    private List<Supplier> SuppliersList = new();
+    private List<Account> AccountsList = new();
+    private bool _salesEditing;
+    private string _salesNumber = string.Empty;
+    private DateTime _salesDate = DateTime.Today;
+    private string? _salesCustomerId;
+    private string? _salesFabricId;
+    private decimal _salesQuantity;
+    private decimal _salesPrice;
+    private decimal _salesTaxRate;
+    private string? _salesError;
+    private bool _purchaseEditing;
+    private string _purchaseNumber = string.Empty;
+    private DateTime _purchaseDate = DateTime.Today;
+    private string? _purchaseSupplierId;
+    private string? _purchaseFabricId;
+    private decimal _purchaseQuantity;
+    private decimal _purchaseCost;
+    private decimal _purchaseTaxRate;
+    private string? _purchaseError;
+    private bool _cashEditing;
+    private string _cashVoucher = string.Empty;
+    private DateTime _cashDate = DateTime.Today;
+    private string _cashType = "CashReceipt";
+    private string? _cashAccountId;
+    private string? _cashOffsetId;
+    private string _cashParty = string.Empty;
+    private string _cashMethod = "Cash";
+    private decimal _cashAmount;
+    private string _cashNarration = string.Empty;
+    private string? _cashError;
+
+    private void NewStock()
+    {
+        _stockFabricId = FabricsList.FirstOrDefault()?.Id.ToString();
+        _stockMovementType = "Opening";
+        _stockDate = DateTime.Today;
+        _stockReference = string.Empty;
+        _stockWarehouse = "Main Warehouse";
+        _stockQuantity = 0m;
+        _stockCost = 0m;
+        _stockRemarks = null;
+        _stockError = null;
+        _stockEditing = true;
+    }
+
+    private void CancelStock() => _stockEditing = false;
+
+    private async Task SaveStockAsync()
+    {
+        if (!long.TryParse(_stockFabricId, out var fabricId) || _stockQuantity <= 0)
+        {
+            _stockError = "Fabric item and a positive quantity are required.";
+            return;
+        }
+
+        var quantityIn = _stockMovementType == "AdjustmentOut" ? 0m : _stockQuantity;
+        var quantityOut = _stockMovementType == "AdjustmentOut" ? _stockQuantity : 0m;
+        var count = await Db.InventoryMovements.CountAsync() + 1;
+        Db.InventoryMovements.Add(new InventoryMovement
+        {
+            MovementDate = _stockDate,
+            FabricItemId = fabricId,
+            MovementType = _stockMovementType switch
+            {
+                "AdjustmentIn" => InventoryMovementType.AdjustmentIn,
+                "AdjustmentOut" => InventoryMovementType.AdjustmentOut,
+                _ => InventoryMovementType.Opening
+            },
+            ReferenceNumber = string.IsNullOrWhiteSpace(_stockReference) ? $"ADJ-{count:D4}" : _stockReference.Trim(),
+            Warehouse = _stockWarehouse,
+            QuantityIn = quantityIn,
+            QuantityOut = quantityOut,
+            UnitCost = _stockCost,
+            TotalCost = _stockQuantity * _stockCost,
+            Remarks = _stockRemarks
+        });
+        await Db.SaveChangesAsync();
+        Movements = await Db.InventoryMovements.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.MovementDate).ToListAsync();
+        _stockEditing = false;
+    }
+
+    private void NewProcessing()
+    {
+        var count = 1;
+        _processingModel = new ProcessingOrder
+        {
+            OrderNumber = $"PO-{DateTime.Today:yyyyMM}-{count:D4}",
+            OrderDate = DateTime.Today,
+            ProcessType = "Dyeing",
+            Status = ProcessingStatus.Pending,
+            InputQuantity = 0m,
+            OutputQuantity = 0m,
+            ProcessingRate = 0m
+        };
+        _processingFabricId = FabricsList.FirstOrDefault()?.Id.ToString();
+        _processingError = null;
+        _processingEditing = true;
+    }
+
+    private void CancelProcessing() => _processingEditing = false;
+
+    private async Task SaveProcessingAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_processingModel.OrderNumber) || string.IsNullOrWhiteSpace(_processingModel.ProcessorName) || !long.TryParse(_processingFabricId, out var fabricId))
+        {
+            _processingError = "Order #, processor, and fabric item are required.";
+            return;
+        }
+
+        var duplicate = await Db.ProcessingOrders.AnyAsync(x => x.OrderNumber == _processingModel.OrderNumber.Trim());
+        if (duplicate)
+        {
+            _processingError = "Processing order number already exists.";
+            return;
+        }
+
+        var model = _processingModel;
+        model.FabricItemId = fabricId;
+        model.WastageQuantity = Math.Max(0m, model.InputQuantity - model.OutputQuantity);
+        model.ProcessingCost = model.InputQuantity * model.ProcessingRate;
+        Db.ProcessingOrders.Add(model);
+        await Db.SaveChangesAsync();
+        Processing = await Db.ProcessingOrders.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.OrderDate).ToListAsync();
+        _processingEditing = false;
+    }
+
+    private void NewSales()
+    {
+        var count = Sales.Count + 1;
+        _salesNumber = $"SI-{DateTime.Today:yyyyMM}-{count:D4}";
+        _salesDate = DateTime.Today;
+        _salesCustomerId = CustomersList.FirstOrDefault()?.Id.ToString();
+        _salesFabricId = FabricsList.FirstOrDefault()?.Id.ToString();
+        _salesQuantity = 1m;
+        _salesPrice = FabricsList.FirstOrDefault()?.SellingRate ?? 0m;
+        _salesTaxRate = 18m;
+        _salesError = null;
+        _salesEditing = true;
+    }
+
+    private async Task SaveSalesAsync()
+    {
+        if (!long.TryParse(_salesCustomerId, out var customerId) || !long.TryParse(_salesFabricId, out var fabricId) || _salesQuantity <= 0)
+        {
+            _salesError = "Customer, fabric item, and quantity are required.";
+            return;
+        }
+        if (await Db.SalesInvoices.AnyAsync(x => x.InvoiceNumber == _salesNumber.Trim()))
+        {
+            _salesError = "Sales invoice number already exists.";
+            return;
+        }
+
+        var fabric = await Db.FabricItems.FindAsync(fabricId);
+        var customer = await Db.Customers.FindAsync(customerId);
+        if (fabric is null || customer is null) { _salesError = "Selected customer or fabric item was not found."; return; }
+
+        var subtotal = _salesQuantity * _salesPrice;
+        var tax = Math.Round(subtotal * _salesTaxRate / 100m, 2);
+        var total = subtotal + tax;
+        var invoice = new SalesInvoice
+        {
+            InvoiceNumber = _salesNumber.Trim(), InvoiceDate = _salesDate,
+            DueDate = _salesDate.AddDays(customer.CreditDays), CustomerId = customerId,
+            Subtotal = subtotal, TaxRate = _salesTaxRate, TaxAmount = tax,
+            TotalAmount = total, ReceivedAmount = 0m, Status = DocumentStatus.Posted
+        };
+        invoice.Lines.Add(new SalesInvoiceLine { FabricItemId = fabricId, Quantity = _salesQuantity, UnitPrice = _salesPrice, LineTotal = subtotal });
+        Db.SalesInvoices.Add(invoice);
+        Db.InventoryMovements.Add(new InventoryMovement
+        {
+            MovementDate = _salesDate, FabricItemId = fabricId, MovementType = InventoryMovementType.SaleOut,
+            ReferenceNumber = invoice.InvoiceNumber, Warehouse = "Main Warehouse", QuantityIn = 0m,
+            QuantityOut = _salesQuantity, UnitCost = fabric.PurchaseRate, TotalCost = _salesQuantity * fabric.PurchaseRate,
+            Remarks = $"Sold to {customer.Name}"
+        });
+        await Db.SaveChangesAsync();
+        Sales = await Db.SalesInvoices.Include(x => x.Customer).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
+        Movements = await Db.InventoryMovements.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.MovementDate).ToListAsync();
+        _salesEditing = false;
+    }
+
+    private void CancelSales() => _salesEditing = false;
+
+    private void NewPurchase()
+    {
+        var count = Purchases.Count + 1;
+        _purchaseNumber = $"PI-{DateTime.Today:yyyyMM}-{count:D4}";
+        _purchaseDate = DateTime.Today;
+        _purchaseSupplierId = SuppliersList.FirstOrDefault()?.Id.ToString();
+        _purchaseFabricId = FabricsList.FirstOrDefault()?.Id.ToString();
+        _purchaseQuantity = 1m;
+        _purchaseCost = FabricsList.FirstOrDefault()?.PurchaseRate ?? 0m;
+        _purchaseTaxRate = 18m;
+        _purchaseError = null;
+        _purchaseEditing = true;
+    }
+
+    private void CancelPurchase() => _purchaseEditing = false;
+
+    private async Task SavePurchaseAsync()
+    {
+        if (!long.TryParse(_purchaseSupplierId, out var supplierId) || !long.TryParse(_purchaseFabricId, out var fabricId) || _purchaseQuantity <= 0)
+        {
+            _purchaseError = "Supplier, fabric item, and quantity are required.";
+            return;
+        }
+        if (await Db.PurchaseInvoices.AnyAsync(x => x.InvoiceNumber == _purchaseNumber.Trim()))
+        {
+            _purchaseError = "Purchase invoice number already exists.";
+            return;
+        }
+
+        var supplier = await Db.Suppliers.FindAsync(supplierId);
+        if (supplier is null) { _purchaseError = "Selected supplier was not found."; return; }
+
+        var subtotal = _purchaseQuantity * _purchaseCost;
+        var tax = Math.Round(subtotal * _purchaseTaxRate / 100m, 2);
+        var total = subtotal + tax;
+        var invoice = new PurchaseInvoice
+        {
+            InvoiceNumber = _purchaseNumber.Trim(), InvoiceDate = _purchaseDate,
+            DueDate = _purchaseDate.AddDays(supplier.PaymentTermsDays), SupplierId = supplierId,
+            Subtotal = subtotal, TaxRate = _purchaseTaxRate, TaxAmount = tax,
+            TotalAmount = total, PaidAmount = 0m, Status = DocumentStatus.Posted
+        };
+        invoice.Lines.Add(new PurchaseInvoiceLine { FabricItemId = fabricId, Quantity = _purchaseQuantity, UnitCost = _purchaseCost, LineTotal = subtotal });
+        Db.PurchaseInvoices.Add(invoice);
+        Db.InventoryMovements.Add(new InventoryMovement
+        {
+            MovementDate = _purchaseDate, FabricItemId = fabricId, MovementType = InventoryMovementType.PurchaseIn,
+            ReferenceNumber = invoice.InvoiceNumber, Warehouse = "Main Warehouse", QuantityIn = _purchaseQuantity,
+            QuantityOut = 0m, UnitCost = _purchaseCost, TotalCost = subtotal, Remarks = $"Purchased from {supplier.Name}"
+        });
+        await Db.SaveChangesAsync();
+        Purchases = await Db.PurchaseInvoices.Include(x => x.Supplier).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
+        Movements = await Db.InventoryMovements.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.MovementDate).ToListAsync();
+        _purchaseEditing = false;
+    }
+
+    private void NewCash()
+    {
+        var count = CashTransactions.Count + 1;
+        _cashVoucher = $"CB-{DateTime.Today:yyyyMM}-{count:D4}";
+        _cashDate = DateTime.Today;
+        _cashType = "CashReceipt";
+        _cashAccountId = AccountsList.FirstOrDefault(x => x.Code.StartsWith("11") || x.Code.StartsWith("12"))?.Id.ToString() ?? AccountsList.FirstOrDefault()?.Id.ToString();
+        _cashOffsetId = AccountsList.FirstOrDefault(x => x.Code == "1300" || x.Code == "2100")?.Id.ToString() ?? AccountsList.FirstOrDefault()?.Id.ToString();
+        _cashParty = string.Empty;
+        _cashMethod = "Cash";
+        _cashAmount = 0m;
+        _cashNarration = string.Empty;
+        _cashError = null;
+        _cashEditing = true;
+    }
+
+    private void CancelCash() => _cashEditing = false;
+
+    private async Task SaveCashAsync()
+    {
+        if (!long.TryParse(_cashAccountId, out var accountId) || !long.TryParse(_cashOffsetId, out var offsetId) || string.IsNullOrWhiteSpace(_cashParty) || _cashAmount <= 0)
+        {
+            _cashError = "Voucher, accounts, party, and positive amount are required.";
+            return;
+        }
+        if (await Db.CashBankTransactions.AnyAsync(x => x.VoucherNumber == _cashVoucher.Trim()))
+        {
+            _cashError = "Voucher number already exists.";
+            return;
+        }
+
+        Enum.TryParse<CashBankTransactionType>(_cashType, out var transactionType);
+        Db.CashBankTransactions.Add(new CashBankTransaction
+        {
+            VoucherNumber = _cashVoucher.Trim(), TransactionDate = _cashDate, TransactionType = transactionType,
+            AccountId = accountId, OffsetAccountId = offsetId, PartyName = _cashParty.Trim(),
+            PaymentMethod = _cashMethod, Amount = _cashAmount,
+            Narration = string.IsNullOrWhiteSpace(_cashNarration) ? $"{transactionType} - {_cashParty.Trim()}" : _cashNarration.Trim()
+        });
+        await Db.SaveChangesAsync();
+        CashTransactions = await Db.CashBankTransactions.AsNoTracking().OrderByDescending(x => x.TransactionDate).ToListAsync();
+        _cashEditing = false;
+    }
+
+    private void ShowAction()
+    {
+        _actionMessage = "Action is ready for this module.";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        await LoadRouteAsync();
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadRouteAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadRouteAsync()
+    {
+        RouteName = new Uri(Navigation.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        Sales = await Db.SalesInvoices.Include(x => x.Customer).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
+        Purchases = await Db.PurchaseInvoices.Include(x => x.Supplier).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
+        Movements = await Db.InventoryMovements.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.MovementDate).ToListAsync();
+        Processing = await Db.ProcessingOrders.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.OrderDate).ToListAsync();
+        CashTransactions = await Db.CashBankTransactions.AsNoTracking().OrderByDescending(x => x.TransactionDate).ToListAsync();
+        FabricsList = await Db.FabricItems.Where(x => x.IsActive).AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        CustomersList = await Db.Customers.Where(x => x.IsActive).AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        SuppliersList = await Db.Suppliers.Where(x => x.IsActive).AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        AccountsList = await Db.Accounts.Where(x => x.IsActive && x.IsPostingAccount).AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        _loading = false;
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

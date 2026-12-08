@@ -1,0 +1,32 @@
+@page "/login"
+@layout EmptyLayout
+
+<PageTitle>Beam Textile ERP - Sign in</PageTitle>
+
+<main class="wpf-login-page">
+    <section class="wpf-login-card">
+        <header>
+            <h1>BEAM TEXTILE</h1>
+            <p>ERP Accounting System</p>
+        </header>
+
+        @if (ShowError)
+        {
+            <div class="login-error">Invalid username or password.</div>
+        }
+
+        <form method="post" action="/auth/login">
+            <AntiforgeryToken />
+            <label>Username<input name="username" autocomplete="username" required autofocus /></label>
+            <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+            <button type="submit">SIGN IN</button>
+        </form>
+    </section>
+</main>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Error { get; set; }
+
+    private bool ShowError => string.Equals(Error, "invalid", StringComparison.OrdinalIgnoreCase);
+}

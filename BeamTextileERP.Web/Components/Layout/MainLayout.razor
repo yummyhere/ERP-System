@@ -1,0 +1,61 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<AuthorizeView>
+    <Authorized>
+        <div class="erp-shell">
+            <NavMenu />
+            <main class="erp-main">
+                <header class="erp-header">
+                    <div class="header-title">@PageTitle</div>
+                    <div class="header-actions">
+                        <span class="user-name">@context.User.Identity?.Name (@context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span>
+                        <a class="logout-link" href="/auth/logout">Sign Out</a>
+                    </div>
+                </header>
+                <article class="erp-content">
+                    @Body
+                </article>
+            </main>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        @Body
+    </NotAuthorized>
+</AuthorizeView>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">Dismiss</a>
+</div>
+
+@code {
+    private string PageTitle => Navigation.Uri switch
+    {
+        var uri when uri.EndsWith("/customers") => "Customers",
+        var uri when uri.EndsWith("/suppliers") => "Suppliers",
+        var uri when uri.EndsWith("/fabrics") => "Fabric Items",
+        var uri when uri.EndsWith("/accounts") => "Chart of Accounts",
+        var uri when uri.EndsWith("/sales") => "Sales Invoice",
+        var uri when uri.EndsWith("/purchases") => "Purchase Invoice",
+        var uri when uri.EndsWith("/inventory") => "Inventory",
+        var uri when uri.EndsWith("/processing") => "Processing",
+        var uri when uri.EndsWith("/cash-bank") => "Cash & Bank",
+        var uri when uri.EndsWith("/journal-vouchers") => "Journal Vouchers",
+        var uri when uri.EndsWith("/general-ledger") => "General Ledger",
+        var uri when uri.EndsWith("/trial-balance") => "Trial Balance",
+        var uri when uri.EndsWith("/reports") => "Reports",
+        var uri when uri.EndsWith("/tax") => "Tax Management",
+        var uri when uri.EndsWith("/users") => "User Management",
+        var uri when uri.EndsWith("/audit-logs") => "Audit Logs",
+        var uri when uri.EndsWith("/backup") => "Backup & Restore",
+        var uri when uri.EndsWith("/settings") => "Settings",
+        _ => "Dashboard"
+    };
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

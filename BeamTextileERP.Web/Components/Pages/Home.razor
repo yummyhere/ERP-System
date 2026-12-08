@@ -1,0 +1,82 @@
+﻿@page "/"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject BeamTextileERP.Infrastructure.Persistence.BeamDbContext Db
+
+<PageTitle>Dashboard</PageTitle>
+
+<section class="page-heading wpf-heading">
+    <div>
+        <h1>Business Overview</h1>
+        <p>Live position from customers, suppliers, inventory, and posted vouchers</p>
+    </div>
+    <span class="live-data">LIVE DATA</span>
+</section>
+
+@if (_loading)
+{
+    <div class="loading-state">Loading live data...</div>
+}
+else
+{
+    <div class="metric-grid wpf-metrics">
+        <article class="metric-card"><span>Customer Receivables</span><strong>@PkR(_receivable)</strong></article>
+        <article class="metric-card"><span>Supplier Payables</span><strong>@PkR(_payable)</strong></article>
+        <article class="metric-card"><span>Inventory Value</span><strong>@PkR(_inventoryValue)</strong></article>
+        <article class="metric-card"><span>Posted Vouchers</span><strong>@_voucherCount.ToString("N0")</strong></article>
+    </div>
+
+    <section class="panel wpf-transactions">
+        <div class="panel-header"><h2>Recent Transactions</h2></div>
+        <div class="table-wrap">
+            <table><thead><tr><th>Date</th><th>Voucher</th><th>Module</th><th>Description</th></tr></thead>
+            <tbody>
+            @foreach (var voucher in RecentVouchers)
+            {
+                <tr><td>@voucher.VoucherDate.ToString("dd-MMM-yyyy")</td><td>@voucher.VoucherNumber</td><td>@voucher.SourceModule</td><td>@voucher.Description</td></tr>
+            }
+            </tbody></table>
+        </div>
+    </section>
+}
+
+@code {
+    private bool _loading = true;
+    private decimal _receivable;
+    private decimal _payable;
+    private decimal _inventoryValue;
+    private int _voucherCount;
+    private List<JournalVoucher> RecentVouchers = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var customerOpening = (await Db.Customers.Select(x => x.OpeningBalance).ToListAsync()).Sum();
+        var customerSalesPending = (await Db.SalesInvoices.Select(x => x.TotalAmount - x.ReceivedAmount).ToListAsync()).Sum();
+        var supplierOpening = (await Db.Suppliers.Select(x => x.OpeningBalance).ToListAsync()).Sum();
+        var supplierBillsPending = (await Db.PurchaseInvoices.Select(x => x.TotalAmount - x.PaidAmount).ToListAsync()).Sum();
+
+        var items = await Db.FabricItems.ToDictionaryAsync(x => x.Id, x => x.PurchaseRate);
+        var movements = (await Db.InventoryMovements.ToListAsync())
+            .GroupBy(x => x.FabricItemId)
+            .Select(group => new
+            {
+                ItemId = group.Key,
+                NetQuantity = group.Sum(x => x.QuantityIn - x.QuantityOut)
+            })
+            .ToList();
+
+        _receivable = customerOpening + customerSalesPending;
+        _payable = supplierOpening + supplierBillsPending;
+        _inventoryValue = movements.Sum(x => x.NetQuantity * items.GetValueOrDefault(x.ItemId, 0m));
+        _voucherCount = await Db.JournalVouchers.CountAsync();
+        RecentVouchers = await Db.JournalVouchers
+            .OrderByDescending(x => x.VoucherDate)
+            .Take(100)
+            .AsNoTracking()
+            .ToListAsync();
+
+        _loading = false;
+    }
+
+    private static string PkR(decimal amount) => $"PKR {amount:N2}";
+}

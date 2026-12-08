@@ -1,0 +1,387 @@
+@page "/journal-vouchers"
+@page "/general-ledger"
+@page "/trial-balance"
+@page "/reports"
+@page "/tax"
+@page "/users"
+@page "/audit-logs"
+@page "/settings"
+@page "/backup"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject BeamTextileERP.Infrastructure.Persistence.BeamDbContext Db
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+<section class="page-heading">
+    <div><span class="page-kicker">@SectionName</span><h1>@Title</h1></div>
+</section>
+
+@if (!string.IsNullOrEmpty(_actionMessage)) { <div class="action-status">@_actionMessage</div> }
+
+<section class="panel">
+    @if (_loading)
+    {
+        <div class="loading-state">Loading records...</div>
+    }
+    else if (RouteName == "journal-vouchers")
+    {
+        @if (_journalEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>New Journal Voucher</h2><button class="text-button" @onclick="CancelJournal">Close</button></div>
+                <div class="form-grid">
+                    <label>Voucher Number<span>Required. Unique journal number</span><input @bind="_journalNumber" /></label>
+                    <label>Voucher Date<span>Date transaction is recorded</span><input type="date" @bind="_journalDate" /></label>
+                    <label class="full-span">Narration / Description<span>Required. Explain the journal purpose</span><input @bind="_journalDescription" /></label>
+                    <label>Debit Account<select @bind="_journalDebitAccountId">@foreach (var account in _journalAccounts) { <option value="@account.Id">@account.Code - @account.Name</option> }</select></label>
+                    <label>Credit Account<select @bind="_journalCreditAccountId">@foreach (var account in _journalAccounts) { <option value="@account.Id">@account.Code - @account.Name</option> }</select></label>
+                    <label>Debit Amount<input type="number" step="0.01" @bind="_journalAmount" /></label>
+                    <label>Credit Amount<input type="number" step="0.01" @bind="_journalAmount" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_journalError)) { <div class="form-error">@_journalError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelJournal">Cancel</button><button class="primary-button" @onclick="SaveJournalAsync">Post Voucher</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><input class="module-search" placeholder="Search journal voucher number, module, or description" /><button class="primary-button" @onclick="NewJournal">New Journal Voucher</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Description</th><th>Module</th><th>Status</th></tr></thead><tbody>@foreach (var item in Vouchers) { <tr><td><strong>@item.VoucherNumber</strong></td><td>@item.VoucherDate.ToString("dd MMM yyyy")</td><td>@item.Description</td><td>@item.SourceModule</td><td>@item.Status</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "general-ledger")
+    {
+        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Refresh</button><button class="primary-button" @onclick="ShowAction">Export Excel</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Account</th><th>Voucher</th><th>Description</th><th class="number">Debit</th><th class="number">Credit</th></tr></thead><tbody>@foreach (var item in LedgerLines) { <tr><td><strong>@item.Account.Code</strong> @item.Account.Name</td><td>@item.JournalVoucher.VoucherNumber</td><td>@item.Description</td><td class="number">@item.Debit.ToString("N2")</td><td class="number">@item.Credit.ToString("N2")</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "trial-balance")
+    {
+        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Refresh</button><button class="primary-button" @onclick="ShowAction">Export Excel</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Account</th><th>Type</th><th class="number">Debit</th><th class="number">Credit</th><th class="number">Balance</th></tr></thead><tbody>@foreach (var item in TrialRows) { <tr><td><strong>@item.Code</strong> @item.Name</td><td>@item.Type</td><td class="number">@item.Debit.ToString("N2")</td><td class="number">@item.Credit.ToString("N2")</td><td class="number">@item.Balance.ToString("N2")</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "reports")
+    {
+        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Generate Report</button><button class="primary-button" @onclick="ShowAction">Export Excel</button><button class="soft-button" @onclick="ShowAction">Export PDF</button></div>
+        <div class="metric-grid"><article class="metric-card"><span>Sales</span><strong>@SalesTotal.ToString("N2")</strong><small>@SalesCount invoices</small></article><article class="metric-card"><span>Purchases</span><strong>@PurchaseTotal.ToString("N2")</strong><small>@PurchaseCount invoices</small></article><article class="metric-card"><span>Receivable</span><strong>@Receivable.ToString("N2")</strong><small>Outstanding</small></article><article class="metric-card"><span>Payable</span><strong>@Payable.ToString("N2")</strong><small>Outstanding</small></article></div>
+    }
+    else if (RouteName == "tax")
+    {
+        @if (_taxEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>Tax Configuration</h2><button class="text-button" @onclick="CancelTax">Close</button></div>
+                <div class="form-grid">
+                    <label>Tax Code<span>Required. Unique tax rule code</span><input @bind="_taxModel.Code" /></label>
+                    <label>Tax Type<span>Choose the applicable tax category</span><select @bind="_taxModel.TaxType"><option>Sales Tax</option><option>Exempt</option><option>Income Tax</option><option>Withholding Tax</option></select></label>
+                    <label class="full-span">Tax Name<span>Required. Full tax rule name</span><input @bind="_taxModel.Name" /></label>
+                    <label>Rate (%)<span>Percentage, from 0 to 100</span><input type="number" step="0.01" @bind="_taxModel.RatePercent" /></label>
+                    <label>Effective From<span>Date this tax rate begins</span><input type="date" @bind="_taxModel.EffectiveFrom" /></label>
+                    <label>Linked GL Account (Optional)<span>Ledger account where tax is posted</span><select @bind="_taxAccountId"><option value="">(None)</option>@foreach (var account in _taxAccounts) { <option value="@account.Id">@account.Code - @account.Name</option> }</select></label>
+                    <label class="check-label"><input type="checkbox" @bind="_taxModel.IsDefault" /> Set as Default Invoice Tax</label>
+                    <label class="check-label"><input type="checkbox" @bind="_taxModel.IsActive" /> Active</label>
+                    <label class="full-span">Notes<span>Optional. Internal tax or legal note</span><input @bind="_taxModel.Notes" /></label>
+                </div>
+                @if (!string.IsNullOrEmpty(_taxError)) { <div class="form-error">@_taxError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelTax">Cancel</button><button class="primary-button" @onclick="SaveTaxAsync">Save</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><input class="module-search" placeholder="Search tax code, tax name, or tax type" /><button class="primary-button" @onclick="NewTax">Add Tax Rule</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th class="number">Rate</th><th>Effective</th><th>Status</th></tr></thead><tbody>@foreach (var item in TaxConfigurations) { <tr @ondblclick="() => EditTax(item)"><td><strong>@item.Code</strong></td><td>@item.Name</td><td>@item.TaxType</td><td class="number">@item.RatePercent.ToString("N2")%</td><td>@item.EffectiveFrom.ToString("dd MMM yyyy")</td><td>@(item.IsActive ? "Active" : "Inactive")</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "users")
+    {
+        @if (_userEditing)
+        {
+            <section class="panel form-panel">
+                <div class="panel-header"><h2>User Account</h2><button class="text-button" @onclick="CancelUser">Close</button></div>
+                <div class="form-grid">
+                    <label>Username<span>Required. Unique login name</span><input @bind="_userModel.Username" /></label>
+                    <label>Display Name<span>Required. Name shown in the application</span><input @bind="_userModel.DisplayName" /></label>
+                    <label>Role<span>Controls module and posting access</span><select @bind="_userRoleId">@foreach (var role in _roles) { <option value="@role.Id">@role.Name</option> }</select></label>
+                    <label>Password<span>Required for new account; optional when editing</span><input type="password" @bind="_userPassword" /></label>
+                    <label class="check-label"><input type="checkbox" @bind="_userModel.IsActive" /> Active Account</label>
+                </div>
+                @if (!string.IsNullOrEmpty(_userError)) { <div class="form-error">@_userError</div> }
+                <div class="form-actions"><button class="secondary-button" @onclick="CancelUser">Cancel</button><button class="primary-button" @onclick="SaveUserAsync">Save</button></div>
+            </section>
+        }
+        <div class="module-toolbar"><input class="module-search" placeholder="Search username, display name, or role" /><button class="primary-button" @onclick="NewUser">Add User</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th></tr></thead><tbody>@foreach (var item in Users) { <tr @ondblclick="() => EditUser(item)"><td><strong>@item.Username</strong></td><td>@item.DisplayName</td><td>@item.Role.Name</td><td><span class="status @(item.IsActive ? "active" : "inactive")">@(item.IsActive ? "Active" : "Inactive")</span></td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "audit-logs")
+    {
+        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Module</th><th>Action</th><th>Reference</th><th>Details</th></tr></thead><tbody>@foreach (var item in AuditLogs) { <tr><td>@item.TimestampUtc.ToLocalTime().ToString("dd MMM HH:mm")</td><td>@item.Username</td><td>@item.Module</td><td>@item.Action</td><td>@item.Reference</td><td>@item.Details</td></tr> }</tbody></table></div>
+    }
+    else if (RouteName == "backup")
+    {
+        <div class="module-toolbar"><button class="primary-button" @onclick="ShowAction">Create Backup Now</button><button class="navy-button" @onclick="ShowAction">Restore From File...</button></div>
+        <div class="empty-state"><strong>Backup &amp; Restore</strong><p>The desktop backup workflow is available in the WPF app. Web database backups require persistent storage configuration.</p></div>
+    }
+    else
+    {
+        <div class="module-toolbar"><button class="primary-button" @onclick="ShowAction">Save Settings</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Category</th><th>Key</th><th>Value</th><th>Description</th></tr></thead><tbody>@foreach (var item in Settings) { <tr><td>@item.Category</td><td><strong>@item.Key</strong></td><td>@item.Value</td><td>@item.Description</td></tr> }</tbody></table></div>
+    }
+</section>
+
+@code {
+    private bool _loading = true;
+    private string? _actionMessage;
+    private string RouteName = "journal-vouchers";
+    private string SectionName => RouteName is "journal-vouchers" or "general-ledger" or "trial-balance" or "reports" ? "Accounting" : "Administration";
+    private string Title => RouteName switch
+    {
+        "general-ledger" => "General Ledger", "trial-balance" => "Trial Balance", "reports" => "Reports",
+        "tax" => "Tax Management", "users" => "User Management", "audit-logs" => "Audit Logs", "backup" => "Backup & Restore", "settings" => "Settings", _ => "Journal Vouchers"
+    };
+    private List<JournalVoucher> Vouchers = new();
+    private List<JournalVoucherLine> LedgerLines = new();
+    private List<TrialRow> TrialRows = new();
+    private List<TaxConfiguration> TaxConfigurations = new();
+    private List<User> Users = new();
+    private List<AuditLog> AuditLogs = new();
+    private List<AppSetting> Settings = new();
+    private decimal SalesTotal;
+    private decimal PurchaseTotal;
+    private decimal Receivable;
+    private decimal Payable;
+    private int SalesCount;
+    private int PurchaseCount;
+    private bool _taxEditing;
+    private TaxConfiguration _taxModel = new();
+    private List<Account> _taxAccounts = new();
+    private string? _taxAccountId;
+    private string? _taxError;
+    private bool _userEditing;
+    private User _userModel = new();
+    private List<Role> _roles = new();
+    private string? _userRoleId;
+    private string _userPassword = string.Empty;
+    private string? _userError;
+    private bool _journalEditing;
+    private string _journalNumber = string.Empty;
+    private DateTime _journalDate = DateTime.Today;
+    private string _journalDescription = string.Empty;
+    private string? _journalDebitAccountId;
+    private string? _journalCreditAccountId;
+    private decimal _journalAmount;
+    private string? _journalError;
+    private List<Account> _journalAccounts = new();
+
+    private void ShowAction()
+    {
+        _actionMessage = "Action is ready for this module.";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        await LoadRouteAsync();
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadRouteAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadRouteAsync()
+    {
+        RouteName = new Uri(Navigation.Uri).AbsolutePath.Trim('/').ToLowerInvariant();
+        Vouchers = await Db.JournalVouchers.AsNoTracking().OrderByDescending(x => x.VoucherDate).ToListAsync();
+        _journalAccounts = await Db.Accounts.Where(x => x.IsActive && x.IsPostingAccount).AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        LedgerLines = await Db.JournalVoucherLines.Include(x => x.Account).Include(x => x.JournalVoucher).AsNoTracking().OrderBy(x => x.JournalVoucher.VoucherDate).ToListAsync();
+        TaxConfigurations = await Db.TaxConfigurations.AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        _taxAccounts = await Db.Accounts.Where(x => x.IsActive).AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        _roles = await Db.Roles.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        Users = await Db.Users.Include(x => x.Role).AsNoTracking().OrderBy(x => x.Username).ToListAsync();
+        AuditLogs = await Db.AuditLogs.AsNoTracking().OrderByDescending(x => x.TimestampUtc).Take(200).ToListAsync();
+        Settings = await Db.AppSettings.AsNoTracking().OrderBy(x => x.Category).ThenBy(x => x.Key).ToListAsync();
+
+        var accounts = await Db.Accounts.AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        TrialRows = accounts.Select(account =>
+        {
+            var lines = LedgerLines.Where(x => x.AccountId == account.Id).ToList();
+            var debit = lines.Sum(x => x.Debit);
+            var credit = lines.Sum(x => x.Credit);
+            return new TrialRow(account.Code, account.Name, account.AccountType.ToString(), debit, credit, debit - credit);
+        }).ToList();
+
+        var sales = await Db.SalesInvoices.AsNoTracking().ToListAsync();
+        var purchases = await Db.PurchaseInvoices.AsNoTracking().ToListAsync();
+        SalesTotal = sales.Sum(x => x.TotalAmount);
+        PurchaseTotal = purchases.Sum(x => x.TotalAmount);
+        SalesCount = sales.Count;
+        PurchaseCount = purchases.Count;
+        Receivable = sales.Sum(x => x.TotalAmount - x.ReceivedAmount);
+        Payable = purchases.Sum(x => x.TotalAmount - x.PaidAmount);
+        _loading = false;
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void NewJournal()
+    {
+        var count = Vouchers.Count + 1;
+        _journalNumber = $"JV-{DateTime.Today:yyyyMM}-{count:D4}";
+        _journalDate = DateTime.Today;
+        _journalDescription = string.Empty;
+        _journalDebitAccountId = _journalAccounts.FirstOrDefault()?.Id.ToString();
+        _journalCreditAccountId = _journalAccounts.Skip(1).FirstOrDefault()?.Id.ToString() ?? _journalAccounts.FirstOrDefault()?.Id.ToString();
+        _journalAmount = 0m;
+        _journalError = null;
+        _journalEditing = true;
+    }
+
+    private void CancelJournal() => _journalEditing = false;
+
+    private async Task SaveJournalAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_journalNumber) || string.IsNullOrWhiteSpace(_journalDescription) ||
+            !long.TryParse(_journalDebitAccountId, out var debitAccountId) ||
+            !long.TryParse(_journalCreditAccountId, out var creditAccountId) || _journalAmount <= 0)
+        {
+            _journalError = "Voucher number, description, accounts, and positive amount are required.";
+            return;
+        }
+        if (debitAccountId == creditAccountId)
+        {
+            _journalError = "Debit and credit accounts must be different.";
+            return;
+        }
+        if (await Db.JournalVouchers.AnyAsync(x => x.VoucherNumber == _journalNumber.Trim()))
+        {
+            _journalError = "Voucher number already exists.";
+            return;
+        }
+
+        var voucher = new JournalVoucher
+        {
+            VoucherNumber = _journalNumber.Trim(), VoucherDate = _journalDate,
+            Description = _journalDescription.Trim(), SourceModule = "Journal Voucher", Status = VoucherStatus.Posted
+        };
+        voucher.Lines.Add(new JournalVoucherLine { AccountId = debitAccountId, Debit = _journalAmount, Credit = 0m, Description = _journalDescription.Trim() });
+        voucher.Lines.Add(new JournalVoucherLine { AccountId = creditAccountId, Debit = 0m, Credit = _journalAmount, Description = _journalDescription.Trim() });
+        Db.JournalVouchers.Add(voucher);
+        await Db.SaveChangesAsync();
+        Vouchers = await Db.JournalVouchers.AsNoTracking().OrderByDescending(x => x.VoucherDate).ToListAsync();
+        LedgerLines = await Db.JournalVoucherLines.Include(x => x.Account).Include(x => x.JournalVoucher).AsNoTracking().OrderBy(x => x.JournalVoucher.VoucherDate).ToListAsync();
+        _journalEditing = false;
+    }
+
+    private void NewTax()
+    {
+        _taxModel = new TaxConfiguration { EffectiveFrom = DateTime.Today, IsActive = true, TaxType = "Sales Tax" };
+        _taxAccountId = null;
+        _taxError = null;
+        _taxEditing = true;
+    }
+
+    private void EditTax(TaxConfiguration tax)
+    {
+        _taxModel = new TaxConfiguration
+        {
+            Id = tax.Id, Code = tax.Code, Name = tax.Name, TaxType = tax.TaxType,
+            RatePercent = tax.RatePercent, AccountId = tax.AccountId, EffectiveFrom = tax.EffectiveFrom,
+            IsDefault = tax.IsDefault, IsActive = tax.IsActive, Notes = tax.Notes
+        };
+        _taxAccountId = tax.AccountId?.ToString();
+        _taxError = null;
+        _taxEditing = true;
+    }
+
+    private void CancelTax() => _taxEditing = false;
+
+    private async Task SaveTaxAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_taxModel.Code) || string.IsNullOrWhiteSpace(_taxModel.Name))
+        {
+            _taxError = "Tax code and name are required.";
+            return;
+        }
+        if (_taxModel.RatePercent < 0 || _taxModel.RatePercent > 100)
+        {
+            _taxError = "Tax rate must be between 0 and 100.";
+            return;
+        }
+
+        try
+        {
+            var duplicate = await Db.TaxConfigurations.AnyAsync(x => x.Code == _taxModel.Code.Trim() && x.Id != _taxModel.Id);
+            if (duplicate) { _taxError = "Tax code already exists."; return; }
+
+            var tax = _taxModel.Id == 0 ? new TaxConfiguration() : await Db.TaxConfigurations.FindAsync(_taxModel.Id) ?? new TaxConfiguration();
+            if (_taxModel.Id == 0) Db.TaxConfigurations.Add(tax);
+            tax.Code = _taxModel.Code.Trim(); tax.Name = _taxModel.Name.Trim(); tax.TaxType = _taxModel.TaxType;
+            tax.RatePercent = _taxModel.RatePercent; tax.EffectiveFrom = _taxModel.EffectiveFrom;
+            tax.AccountId = long.TryParse(_taxAccountId, out var accountId) ? accountId : null;
+            tax.IsDefault = _taxModel.IsDefault; tax.IsActive = _taxModel.IsActive;
+            tax.Notes = _taxModel.Notes; tax.UpdatedAtUtc = DateTime.UtcNow;
+            await Db.SaveChangesAsync();
+            TaxConfigurations = await Db.TaxConfigurations.AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+            _taxEditing = false;
+        }
+        catch (DbUpdateException) { _taxError = "The tax rule could not be saved."; }
+    }
+
+    private void NewUser()
+    {
+        _userModel = new User { IsActive = true };
+        _userRoleId = _roles.FirstOrDefault()?.Id.ToString();
+        _userPassword = string.Empty;
+        _userError = null;
+        _userEditing = true;
+    }
+
+    private void EditUser(User user)
+    {
+        _userModel = new User { Id = user.Id, Username = user.Username, DisplayName = user.DisplayName, RoleId = user.RoleId, IsActive = user.IsActive };
+        _userRoleId = user.RoleId.ToString();
+        _userPassword = string.Empty;
+        _userError = null;
+        _userEditing = true;
+    }
+
+    private void CancelUser() => _userEditing = false;
+
+    private async Task SaveUserAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_userModel.Username) || string.IsNullOrWhiteSpace(_userModel.DisplayName))
+        {
+            _userError = "Username and display name are required.";
+            return;
+        }
+        if (_userModel.Id == 0 && string.IsNullOrWhiteSpace(_userPassword))
+        {
+            _userError = "Password is required for a new account.";
+            return;
+        }
+        if (!long.TryParse(_userRoleId, out var roleId))
+        {
+            _userError = "Role is required.";
+            return;
+        }
+
+        try
+        {
+            var duplicate = await Db.Users.AnyAsync(x => x.Username == _userModel.Username.Trim() && x.Id != _userModel.Id);
+            if (duplicate) { _userError = "Username already exists."; return; }
+
+            var user = _userModel.Id == 0 ? new User() : await Db.Users.FindAsync(_userModel.Id) ?? new User();
+            if (_userModel.Id == 0) Db.Users.Add(user);
+            user.Username = _userModel.Username.Trim(); user.DisplayName = _userModel.DisplayName.Trim();
+            user.RoleId = roleId; user.IsActive = _userModel.IsActive;
+            if (!string.IsNullOrWhiteSpace(_userPassword))
+                user.PasswordHash = BCrypt.Net.BCrypt.EnhancedHashPassword(_userPassword, workFactor: 12);
+            user.UpdatedAtUtc = DateTime.UtcNow;
+            await Db.SaveChangesAsync();
+            Users = await Db.Users.Include(x => x.Role).AsNoTracking().OrderBy(x => x.Username).ToListAsync();
+            _userEditing = false;
+        }
+        catch (DbUpdateException) { _userError = "The user account could not be saved."; }
+    }
+
+    private sealed record TrialRow(string Code, string Name, string Type, decimal Debit, decimal Credit, decimal Balance);
+}

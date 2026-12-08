@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BeamTextileERP.Application\BeamTextileERP.Application.csproj" />
+    <ProjectReference Include="..\BeamTextileERP.Domain\BeamTextileERP.Domain.csproj" />
+    <ProjectReference Include="..\BeamTextileERP.Infrastructure\BeamTextileERP.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
