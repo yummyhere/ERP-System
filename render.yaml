@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: beam-textile-erp-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://0.0.0.0:10000
+      - key: BeamTextileERP__DataDirectory
+        value: /app/Data

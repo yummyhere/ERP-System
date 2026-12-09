@@ -4,36 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b57">
-  <title>Beam Textile ERP - Download</title>
-  <meta name="description" content="Download Beam Textile ERP for Windows or explore the browser demo.">
+  <title>Beam Textile ERP | Textile Operations, Connected</title>
+  <meta name="description" content="Explore Beam Textile ERP in your browser or download the Windows desktop application.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Beam Textile ERP home">
+    <a class="brand" href="#top" aria-label="Beam Textile ERP home">
       <span class="brand-mark">BT</span>
       <span><strong>BEAM TEXTILE</strong><small>ERP ACCOUNTING</small></span>
     </a>
+    <a class="top-link" href="https://github.com/yummyhere/ERP-System/releases/latest">Release notes <span aria-hidden="true">↗</span></a>
   </header>
 
-  <main>
+  <main id="top">
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">TEXTILE BUSINESS MANAGEMENT</p>
-        <h1>One system for every operation.</h1>
-        <p class="intro">Manage masters, invoices, inventory, processing, accounts, reports, and taxation from one workspace.</p>
+        <p class="eyebrow"><span class="live-dot"></span> BUILT FOR TEXTILE OPERATIONS</p>
+        <h1>Beam Textile ERP</h1>
+        <p class="intro">Purchases, sales, stock, processing, and accounts together in one clear workspace.</p>
         <div class="actions">
-          <a class="button primary" id="downloadButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
-            <span class="download-icon" aria-hidden="true">↓</span>
-            Download for Windows
+          <a class="button primary" id="demoButton" href="https://beam-textile-erp-demo.onrender.com/login" target="_blank" rel="noopener">
+            Open Browser Demo <span class="button-arrow" aria-hidden="true">↗</span>
           </a>
-          <a class="button secondary" id="demoButton" href="http://localhost:5085" target="_blank" rel="noopener">Open Browser Demo</a>
+          <a class="button secondary" id="downloadButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
+            <span class="download-icon" aria-hidden="true">↓</span> Download Windows App
+          </a>
         </div>
-        <p class="release" id="releaseText">Version 0.3.0 · Windows 10/11 · 64-bit</p>
+        <p class="release" id="releaseText"><span>Version 0.3.0</span><span>Windows 10/11</span><span>64-bit installer</span></p>
       </div>
 
       <div class="product-preview" aria-label="ERP module preview">
         <div class="preview-window">
+          <div class="window-chrome"><span></span><span></span><span></span><small>BEAM TEXTILE ERP</small></div>
+          <div class="preview-app">
           <div class="preview-sidebar">
             <strong>BEAM TEXTILE</strong>
             <span class="selected">Dashboard</span>
@@ -56,22 +60,24 @@
               </div>
               <div class="preview-table">
                 <div class="table-head"><span>Date</span><span>Voucher</span><span>Module</span><span>Description</span></div>
-                <div class="table-row"><span>08-Dec-2026</span><span>JV-001</span><span>Sales Invoice</span><span>Demo transaction</span></div>
+                <div class="table-row"><span>08-Dec-2026</span><span>SI-001</span><span>Sales</span><span>Fabric invoice</span></div>
+                <div class="table-row"><span>06-Dec-2026</span><span>PI-001</span><span>Purchase</span><span>Yarn supply</span></div>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>
     </section>
 
     <section class="features">
-      <article><strong>Masters</strong><p>Customers, suppliers, fabrics, accounts, taxes, and users.</p></article>
-      <article><strong>Operations</strong><p>Sales, purchases, stock movements, processing, cash, and bank.</p></article>
-      <article><strong>Accounting</strong><p>Journal vouchers, ledger, trial balance, reports, and exports.</p></article>
+      <article><span class="feature-index">01</span><div><strong>Masters</strong><p>Customers, suppliers, fabric items, accounts, and tax rules.</p></div></article>
+      <article><span class="feature-index">02</span><div><strong>Operations</strong><p>Sales, purchases, stock movement, processing, and cash flow.</p></div></article>
+      <article><span class="feature-index">03</span><div><strong>Accounting</strong><p>Journal vouchers, ledger, trial balance, and reports.</p></div></article>
     </section>
   </main>
 
-  <footer><span>BEAM TEXTILE ERP</span><span>Windows desktop application</span></footer>
+  <footer><a class="footer-brand" href="#top">BEAM TEXTILE ERP</a><span>Textile operations, connected.</span><a href="https://github.com/yummyhere/ERP-System/releases/latest">GitHub Releases ↗</a></footer>
   <script src="script.js"></script>
 </body>
 </html>
