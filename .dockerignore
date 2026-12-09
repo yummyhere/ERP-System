@@ -1,0 +1,10 @@
+**/bin
+**/obj
+publish
+installer
+.git
+.vercel
+download-site/.vercel
+node_modules
+**/*.db
+**/*.sqlite*

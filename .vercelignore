@@ -1,0 +1,8 @@
+**/bin
+**/obj
+publish
+installer
+.git
+node_modules
+**/*.db
+**/*.sqlite*

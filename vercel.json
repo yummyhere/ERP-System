@@ -1,0 +1,17 @@
+{
+  "services": {
+    "beam-textile-erp-demo": {
+      "root": ".",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "type": "service",
+        "service": "beam-textile-erp-demo"
+      }
+    }
+  ]
+}

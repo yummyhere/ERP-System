@@ -31,3 +31,4 @@ installer/
 # Windows
 Thumbs.db
 Desktop.ini
+.vercel
