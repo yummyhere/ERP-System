@@ -4,6 +4,8 @@ using BeamTextileERP.Domain.Masters;
 using BeamTextileERP.Domain.Operations;
 using BeamTextileERP.Domain.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BeamTextileERP.Infrastructure.Persistence;
 
@@ -11,8 +13,15 @@ public static class DatabaseInitializer
 {
     public static async Task InitializeAsync(BeamDbContext db)
     {
-        await db.Database.EnsureCreatedAsync();
-        await EnsureAdditionalTablesAsync(db);
+        if (db.Database.IsSqlite())
+        {
+            await db.Database.EnsureCreatedAsync();
+            await EnsureAdditionalTablesAsync(db);
+        }
+        else
+        {
+            await EnsureRelationalSchemaAsync(db);
+        }
 
         if (!await db.Roles.AnyAsync())
         {
@@ -104,6 +113,20 @@ public static class DatabaseInitializer
         }
 
         await SeedDemoDataAsync(db);
+    }
+
+    private static async Task EnsureRelationalSchemaAsync(BeamDbContext db)
+    {
+        await db.Database.EnsureCreatedAsync();
+        try
+        {
+            _ = await db.Roles.AnyAsync();
+        }
+        catch
+        {
+            var creator = db.GetService<IRelationalDatabaseCreator>();
+            await creator.CreateTablesAsync();
+        }
     }
 
     private static async Task SeedDemoDataAsync(BeamDbContext db)

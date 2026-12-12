@@ -1,5 +1,6 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @inject NavigationManager Navigation
+@inject IErpSessionService SessionService
 @implements IDisposable
 
 <AuthorizeView>
@@ -11,7 +12,7 @@
                     <div class="header-title">@PageTitle</div>
                     <div class="header-actions">
                         <span class="user-name">@context.User.Identity?.Name (@context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span>
-                        <a class="logout-link" href="/auth/logout">Sign Out</a>
+                        <button type="button" class="logout-link" @onclick="SignOutAsync">Sign Out</button>
                     </div>
                 </header>
                 <article class="erp-content">
@@ -57,5 +58,6 @@
 
     protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private Task SignOutAsync() => SessionService.SignOutAsync();
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 }

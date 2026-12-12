@@ -1,15 +1,15 @@
-﻿<CascadingAuthenticationState>
-    <Router AppAssembly="typeof(Program).Assembly">
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(BeamTextileERP.Shared.Components.Layout.MainLayout).Assembly">
         <Found Context="routeData">
-            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(BeamTextileERP.Shared.Components.Layout.MainLayout)">
                 <NotAuthorized>
-                    <RedirectToLogin />
+                    <BeamTextileERP.Shared.Components.RedirectToLogin />
                 </NotAuthorized>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
         </Found>
         <NotFound>
-            <LayoutView Layout="typeof(Layout.MainLayout)">
+            <LayoutView Layout="typeof(BeamTextileERP.Shared.Components.Layout.MainLayout)">
                 <div class="empty-state"><h1>Page not found</h1><p>The requested ERP module does not exist.</p></div>
             </LayoutView>
         </NotFound>

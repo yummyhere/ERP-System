@@ -1,10 +1,12 @@
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 && rm -rf /var/lib/apt/lists/*
 EXPOSE 80
 
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY ["BeamTextileERP.Web/BeamTextileERP.Web.csproj", "BeamTextileERP.Web/"]
+COPY ["BeamTextileERP.Shared/BeamTextileERP.Shared.csproj", "BeamTextileERP.Shared/"]
 COPY ["BeamTextileERP.Application/BeamTextileERP.Application.csproj", "BeamTextileERP.Application/"]
 COPY ["BeamTextileERP.Domain/BeamTextileERP.Domain.csproj", "BeamTextileERP.Domain/"]
 COPY ["BeamTextileERP.Infrastructure/BeamTextileERP.Infrastructure.csproj", "BeamTextileERP.Infrastructure/"]

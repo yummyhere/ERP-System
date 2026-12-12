@@ -1,19 +1,28 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <link rel="stylesheet" href="bootstrap/bootstrap.min.css" />
-    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="_content/BeamTextileERP.Shared/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="_content/BeamTextileERP.Shared/app.css" />
     <link rel="stylesheet" href="BeamTextileERP.Web.styles.css" />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/png" href="_content/BeamTextileERP.Shared/favicon.png" />
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 
 <body>
     <Routes @rendermode="InteractiveServer" />
+    <div id="components-reconnect-modal" class="reconnect-banner">
+        <span>Reconnecting to Beam Textile ERP server...</span>
+        <button type="button" onclick="window.location.reload()">Reload</button>
+    </div>
+    <div id="blazor-error-ui">
+        An unexpected session error occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">×</a>
+    </div>
     <script src="_framework/blazor.web.js"></script>
 </body>
 

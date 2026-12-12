@@ -1,0 +1,72 @@
+@page "/login"
+@layout EmptyLayout
+@inject IErpSessionService SessionService
+@inject NavigationManager Navigation
+
+<PageTitle>Beam Textile ERP - Sign in</PageTitle>
+
+<main class="wpf-login-page">
+    <section class="wpf-login-card">
+        <header>
+            <h1>BEAM TEXTILE</h1>
+            <p>ERP Accounting System</p>
+        </header>
+
+        @if (ShowError)
+        {
+            <div class="login-error">Invalid username or password.</div>
+        }
+
+        @if (SessionService.UsesHttpFormLogin)
+        {
+            <form method="post" action="/auth/login">
+                <AntiforgeryToken />
+                <label>Username<input name="username" autocomplete="username" required autofocus /></label>
+                <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+                <button type="submit">SIGN IN</button>
+            </form>
+        }
+        else
+        {
+            <form @onsubmit="HandleMauiLoginAsync" @onsubmit:preventDefault>
+                <label>Username<input @bind="_username" autocomplete="username" required autofocus /></label>
+                <label>Password<input @bind="_password" type="password" autocomplete="current-password" required /></label>
+                <button type="submit" disabled="@_busy">@(_busy ? "SIGNING IN..." : "SIGN IN")</button>
+            </form>
+        }
+    </section>
+</main>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Error { get; set; }
+
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private bool _localError;
+    private bool _busy;
+
+    private bool ShowError => _localError || string.Equals(Error, "invalid", StringComparison.OrdinalIgnoreCase);
+
+    private async Task HandleMauiLoginAsync()
+    {
+        _localError = false;
+        _busy = true;
+        try
+        {
+            var ok = await SessionService.SignInAsync(_username, _password);
+            if (ok)
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                _localError = true;
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

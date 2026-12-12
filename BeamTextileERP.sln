@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeamTextileERP.Tests", "Bea
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeamTextileERP.Web", "BeamTextileERP.Web\BeamTextileERP.Web.csproj", "{2DF41EC2-E13F-4EEB-9E96-B245663F1032}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeamTextileERP.Shared", "BeamTextileERP.Shared\BeamTextileERP.Shared.csproj", "{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{2DF41EC2-E13F-4EEB-9E96-B245663F1032}.Release|x64.Build.0 = Release|Any CPU
 		{2DF41EC2-E13F-4EEB-9E96-B245663F1032}.Release|x86.ActiveCfg = Release|Any CPU
 		{2DF41EC2-E13F-4EEB-9E96-B245663F1032}.Release|x86.Build.0 = Release|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Debug|x64.Build.0 = Debug|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Debug|x86.Build.0 = Debug|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Release|x64.ActiveCfg = Release|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Release|x64.Build.0 = Release|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Release|x86.ActiveCfg = Release|Any CPU
+		{5313C2BD-BE22-49C4-B09C-FCCBAA23D2CF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

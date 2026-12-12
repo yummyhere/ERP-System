@@ -4,6 +4,12 @@
     <ProjectReference Include="..\BeamTextileERP.Application\BeamTextileERP.Application.csproj" />
     <ProjectReference Include="..\BeamTextileERP.Domain\BeamTextileERP.Domain.csproj" />
     <ProjectReference Include="..\BeamTextileERP.Infrastructure\BeamTextileERP.Infrastructure.csproj" />
+    <ProjectReference Include="..\BeamTextileERP.Shared\BeamTextileERP.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="QuestPDF" Version="2025.7.4" />
   </ItemGroup>
 
   <PropertyGroup>

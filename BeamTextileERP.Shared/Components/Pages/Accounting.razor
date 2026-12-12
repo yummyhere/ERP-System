@@ -8,10 +8,15 @@
 @page "/settings"
 @page "/backup"
 @attribute [Authorize]
-@rendermode InteractiveServer
 @implements IDisposable
+@using BeamTextileERP.Infrastructure.Administration
+@using BeamTextileERP.Shared.Services
+@using Microsoft.Data.Sqlite
 @inject BeamTextileERP.Infrastructure.Persistence.BeamDbContext Db
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject WebDatabaseOptions DbOptions
+@inject IErpExportLauncher ExportLauncher
 
 <PageTitle>@Title</PageTitle>
 <section class="page-heading">
@@ -19,6 +24,7 @@
 </section>
 
 @if (!string.IsNullOrEmpty(_actionMessage)) { <div class="action-status">@_actionMessage</div> }
+@if (!string.IsNullOrEmpty(_actionError)) { <div class="action-error">@_actionError</div> }
 
 <section class="panel">
     @if (_loading)
@@ -44,23 +50,78 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelJournal">Cancel</button><button class="primary-button" @onclick="SaveJournalAsync">Post Voucher</button></div>
             </section>
         }
-        <div class="module-toolbar"><input class="module-search" placeholder="Search journal voucher number, module, or description" /><button class="primary-button" @onclick="NewJournal">New Journal Voucher</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Description</th><th>Module</th><th>Status</th></tr></thead><tbody>@foreach (var item in Vouchers) { <tr><td><strong>@item.VoucherNumber</strong></td><td>@item.VoucherDate.ToString("dd MMM yyyy")</td><td>@item.Description</td><td>@item.SourceModule</td><td>@item.Status</td></tr> }</tbody></table></div>
+        <div class="module-toolbar">
+            <input class="module-search" @bind="_journalSearch" @bind:event="oninput" placeholder="Search journal voucher number, module, or description" />
+            <button class="primary-button" @onclick="NewJournal">New Journal Voucher</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Description</th><th>Module</th><th>Status</th></tr></thead><tbody>@foreach (var item in FilteredVouchers) { <tr><td><strong>@item.VoucherNumber</strong></td><td>@item.VoucherDate.ToString("dd MMM yyyy")</td><td>@item.Description</td><td>@item.SourceModule</td><td>@item.Status</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "general-ledger")
     {
-        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Refresh</button><button class="primary-button" @onclick="ShowAction">Export Excel</button></div>
+        <div class="module-toolbar">
+            <button class="navy-button" @onclick="RefreshGeneralLedgerAsync">Refresh</button>
+            <button class="primary-button" @onclick="ExportGeneralLedgerExcel">Export Excel</button>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Account</th><th>Voucher</th><th>Description</th><th class="number">Debit</th><th class="number">Credit</th></tr></thead><tbody>@foreach (var item in LedgerLines) { <tr><td><strong>@item.Account.Code</strong> @item.Account.Name</td><td>@item.JournalVoucher.VoucherNumber</td><td>@item.Description</td><td class="number">@item.Debit.ToString("N2")</td><td class="number">@item.Credit.ToString("N2")</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "trial-balance")
     {
-        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Refresh</button><button class="primary-button" @onclick="ShowAction">Export Excel</button></div>
+        <div class="module-toolbar">
+            <button class="navy-button" @onclick="RefreshTrialBalanceAsync">Refresh</button>
+            <button class="primary-button" @onclick="ExportTrialBalanceExcel">Export Excel</button>
+        </div>
+        <div class="report-summary-bar">
+            Total Debits: PKR @TrialRows.Sum(x => x.Debit).ToString("N2") &nbsp;|&nbsp;
+            Total Credits: PKR @TrialRows.Sum(x => x.Credit).ToString("N2") &nbsp;|&nbsp;
+            Status: @(TrialRows.Sum(x => x.Debit) == TrialRows.Sum(x => x.Credit) ? "Balanced" : "Out of Balance")
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Account</th><th>Type</th><th class="number">Debit</th><th class="number">Credit</th><th class="number">Balance</th></tr></thead><tbody>@foreach (var item in TrialRows) { <tr><td><strong>@item.Code</strong> @item.Name</td><td>@item.Type</td><td class="number">@item.Debit.ToString("N2")</td><td class="number">@item.Credit.ToString("N2")</td><td class="number">@item.Balance.ToString("N2")</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "reports")
     {
-        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Generate Report</button><button class="primary-button" @onclick="ShowAction">Export Excel</button><button class="soft-button" @onclick="ShowAction">Export PDF</button></div>
+        <div class="module-toolbar">
+            <select class="module-select" @bind="_selectedReportType">
+                @foreach (var reportType in WebReportBuilder.ReportTypes)
+                {
+                    <option value="@reportType">@reportType</option>
+                }
+            </select>
+            <button class="navy-button" @onclick="GenerateReportAsync">Generate Report</button>
+            <button class="primary-button" @onclick="ExportReportExcel">Export Excel</button>
+            <button class="soft-button" @onclick="ExportReportPdf">Export PDF</button>
+        </div>
         <div class="metric-grid"><article class="metric-card"><span>Sales</span><strong>@SalesTotal.ToString("N2")</strong><small>@SalesCount invoices</small></article><article class="metric-card"><span>Purchases</span><strong>@PurchaseTotal.ToString("N2")</strong><small>@PurchaseCount invoices</small></article><article class="metric-card"><span>Receivable</span><strong>@Receivable.ToString("N2")</strong><small>Outstanding</small></article><article class="metric-card"><span>Payable</span><strong>@Payable.ToString("N2")</strong><small>Outstanding</small></article></div>
+        @if (_generatedReport is not null)
+        {
+            <div class="report-summary-bar">@_generatedReport.ReportType — @_generatedReport.SummaryText</div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            @foreach (var h in _generatedReport.Headers)
+                            {
+                                <th>@h</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _generatedReport.Rows)
+                        {
+                            <tr>
+                                @foreach (var cell in row)
+                                {
+                                    <td>@cell</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (_generatedReport.Rows.Count == 0)
+                {
+                    <div class="empty-state">No records found for @_generatedReport.ReportType.</div>
+                }
+            </div>
+        }
     }
     else if (RouteName == "tax")
     {
@@ -83,8 +144,11 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelTax">Cancel</button><button class="primary-button" @onclick="SaveTaxAsync">Save</button></div>
             </section>
         }
-        <div class="module-toolbar"><input class="module-search" placeholder="Search tax code, tax name, or tax type" /><button class="primary-button" @onclick="NewTax">Add Tax Rule</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th class="number">Rate</th><th>Effective</th><th>Status</th></tr></thead><tbody>@foreach (var item in TaxConfigurations) { <tr @ondblclick="() => EditTax(item)"><td><strong>@item.Code</strong></td><td>@item.Name</td><td>@item.TaxType</td><td class="number">@item.RatePercent.ToString("N2")%</td><td>@item.EffectiveFrom.ToString("dd MMM yyyy")</td><td>@(item.IsActive ? "Active" : "Inactive")</td></tr> }</tbody></table></div>
+        <div class="module-toolbar">
+            <input class="module-search" @bind="_taxSearch" @bind:event="oninput" placeholder="Search tax code, tax name, or tax type" />
+            <button class="primary-button" @onclick="NewTax">Add Tax Rule</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th class="number">Rate</th><th>Effective</th><th>Status</th></tr></thead><tbody>@foreach (var item in FilteredTaxConfigurations) { <tr @ondblclick="() => EditTax(item)"><td><strong>@item.Code</strong></td><td>@item.Name</td><td>@item.TaxType</td><td class="number">@item.RatePercent.ToString("N2")%</td><td>@item.EffectiveFrom.ToString("dd MMM yyyy")</td><td>@(item.IsActive ? "Active" : "Inactive")</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "users")
     {
@@ -103,29 +167,90 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelUser">Cancel</button><button class="primary-button" @onclick="SaveUserAsync">Save</button></div>
             </section>
         }
-        <div class="module-toolbar"><input class="module-search" placeholder="Search username, display name, or role" /><button class="primary-button" @onclick="NewUser">Add User</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th></tr></thead><tbody>@foreach (var item in Users) { <tr @ondblclick="() => EditUser(item)"><td><strong>@item.Username</strong></td><td>@item.DisplayName</td><td>@item.Role.Name</td><td><span class="status @(item.IsActive ? "active" : "inactive")">@(item.IsActive ? "Active" : "Inactive")</span></td></tr> }</tbody></table></div>
+        <div class="module-toolbar">
+            <input class="module-search" @bind="_userSearch" @bind:event="oninput" placeholder="Search username, display name, or role" />
+            <button class="primary-button" @onclick="NewUser">Add User</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Username</th><th>Display name</th><th>Role</th><th>Status</th></tr></thead><tbody>@foreach (var item in FilteredUsers) { <tr @ondblclick="() => EditUser(item)"><td><strong>@item.Username</strong></td><td>@item.DisplayName</td><td>@item.Role.Name</td><td><span class="status @(item.IsActive ? "active" : "inactive")">@(item.IsActive ? "Active" : "Inactive")</span></td></tr> }</tbody></table></div>
     }
     else if (RouteName == "audit-logs")
     {
-        <div class="module-toolbar"><button class="navy-button" @onclick="ShowAction">Refresh</button></div>
+        <div class="module-toolbar"><button class="navy-button" @onclick="RefreshAuditLogsAsync">Refresh</button></div>
         <div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Module</th><th>Action</th><th>Reference</th><th>Details</th></tr></thead><tbody>@foreach (var item in AuditLogs) { <tr><td>@item.TimestampUtc.ToLocalTime().ToString("dd MMM HH:mm")</td><td>@item.Username</td><td>@item.Module</td><td>@item.Action</td><td>@item.Reference</td><td>@item.Details</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "backup")
     {
-        <div class="module-toolbar"><button class="primary-button" @onclick="ShowAction">Create Backup Now</button><button class="navy-button" @onclick="ShowAction">Restore From File...</button></div>
-        <div class="empty-state"><strong>Backup &amp; Restore</strong><p>The desktop backup workflow is available in the WPF app. Web database backups require persistent storage configuration.</p></div>
+        @if (!DbOptions.IsPostgres)
+        {
+            <div class="module-toolbar">
+                <button class="primary-button" @onclick="CreateBackupNowAsync">Create Backup Now</button>
+                <label class="navy-button file-upload-button">
+                    <span>Restore From File...</span>
+                    <InputFile OnChange="RestoreBackupAsync" accept=".db" />
+                </label>
+                <button class="soft-button" @onclick="RefreshBackupsAsync">Refresh History</button>
+            </div>
+            <div class="report-summary-bar">
+                Active Database: @DbOptions.DatabasePath (@_activeDbSizeKb.ToString("N1") KB)
+            </div>
+        }
+        else
+        {
+            <div class="module-toolbar">
+                <button class="soft-button" @onclick="RefreshBackupsAsync">Refresh History</button>
+            </div>
+            <div class="report-summary-bar">
+                Active Database: Managed Cloud PostgreSQL (persistent storage enabled)
+            </div>
+        }
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Date (UTC)</th><th>Backup File</th><th class="number">Size (KB)</th><th>Created By</th><th>Notes</th></tr></thead>
+                <tbody>
+                    @foreach (var b in Backups)
+                    {
+                        <tr>
+                            <td>@b.BackupDateUtc.ToString("dd MMM yyyy HH:mm")</td>
+                            <td><strong>@b.FileName</strong></td>
+                            <td class="number">@((b.FileSizeBytes / 1024.0).ToString("N1"))</td>
+                            <td>@b.CreatedBy</td>
+                            <td>@(b.Notes ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (Backups.Count == 0)
+            {
+                <div class="empty-state">No backups recorded in this session yet. Click "Create Backup Now" to download a snapshot.</div>
+            }
+        </div>
     }
     else
     {
-        <div class="module-toolbar"><button class="primary-button" @onclick="ShowAction">Save Settings</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Category</th><th>Key</th><th>Value</th><th>Description</th></tr></thead><tbody>@foreach (var item in Settings) { <tr><td>@item.Category</td><td><strong>@item.Key</strong></td><td>@item.Value</td><td>@item.Description</td></tr> }</tbody></table></div>
+        <div class="module-toolbar"><button class="primary-button" @onclick="SaveSettingsAsync">Save Settings</button></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Category</th><th>Key</th><th>Value</th><th>Description</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Settings)
+                    {
+                        <tr>
+                            <td>@item.Category</td>
+                            <td><strong>@item.Key</strong></td>
+                            <td><input class="setting-input" @bind="item.Value" /></td>
+                            <td>@item.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
 </section>
 
 @code {
     private bool _loading = true;
     private string? _actionMessage;
+    private string? _actionError;
     private string RouteName = "journal-vouchers";
     private string SectionName => RouteName is "journal-vouchers" or "general-ledger" or "trial-balance" or "reports" ? "Accounting" : "Administration";
     private string Title => RouteName switch
@@ -140,6 +265,13 @@
     private List<User> Users = new();
     private List<AuditLog> AuditLogs = new();
     private List<AppSetting> Settings = new();
+    private List<BackupRecord> Backups = new();
+    private double _activeDbSizeKb;
+    private string _journalSearch = string.Empty;
+    private string _taxSearch = string.Empty;
+    private string _userSearch = string.Empty;
+    private string _selectedReportType = WebReportBuilder.ReportTypes[0];
+    private WebReportData? _generatedReport;
     private decimal SalesTotal;
     private decimal PurchaseTotal;
     private decimal Receivable;
@@ -167,10 +299,23 @@
     private string? _journalError;
     private List<Account> _journalAccounts = new();
 
-    private void ShowAction()
-    {
-        _actionMessage = "Action is ready for this module.";
-    }
+    private IEnumerable<JournalVoucher> FilteredVouchers => Vouchers.Where(x =>
+        string.IsNullOrWhiteSpace(_journalSearch) ||
+        x.VoucherNumber.Contains(_journalSearch, StringComparison.OrdinalIgnoreCase) ||
+        (x.SourceModule?.Contains(_journalSearch, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (x.Description?.Contains(_journalSearch, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private IEnumerable<TaxConfiguration> FilteredTaxConfigurations => TaxConfigurations.Where(x =>
+        string.IsNullOrWhiteSpace(_taxSearch) ||
+        x.Code.Contains(_taxSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.Name.Contains(_taxSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.TaxType.Contains(_taxSearch, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<User> FilteredUsers => Users.Where(x =>
+        string.IsNullOrWhiteSpace(_userSearch) ||
+        x.Username.Contains(_userSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.DisplayName.Contains(_userSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.Role.Name.Contains(_userSearch, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -182,6 +327,8 @@
     {
         await InvokeAsync(async () =>
         {
+            _actionMessage = null;
+            _actionError = null;
             await LoadRouteAsync();
             StateHasChanged();
         });
@@ -199,11 +346,19 @@
         Users = await Db.Users.Include(x => x.Role).AsNoTracking().OrderBy(x => x.Username).ToListAsync();
         AuditLogs = await Db.AuditLogs.AsNoTracking().OrderByDescending(x => x.TimestampUtc).Take(200).ToListAsync();
         Settings = await Db.AppSettings.AsNoTracking().OrderBy(x => x.Category).ThenBy(x => x.Key).ToListAsync();
+        await LoadBackupsAsync();
+        await BuildTrialAndReportMetricsAsync();
+        if (RouteName == "reports" && _generatedReport is null)
+            _generatedReport = await WebReportBuilder.BuildAsync(Db, _selectedReportType);
+        _loading = false;
+    }
 
+    private async Task BuildTrialAndReportMetricsAsync()
+    {
         var accounts = await Db.Accounts.AsNoTracking().OrderBy(x => x.Code).ToListAsync();
         TrialRows = accounts.Select(account =>
         {
-            var lines = LedgerLines.Where(x => x.AccountId == account.Id).ToList();
+            var lines = LedgerLines.Where(x => x.AccountId == account.Id && x.JournalVoucher.Status == VoucherStatus.Posted).ToList();
             var debit = lines.Sum(x => x.Debit);
             var credit = lines.Sum(x => x.Credit);
             return new TrialRow(account.Code, account.Name, account.AccountType.ToString(), debit, credit, debit - credit);
@@ -217,7 +372,171 @@
         PurchaseCount = purchases.Count;
         Receivable = sales.Sum(x => x.TotalAmount - x.ReceivedAmount);
         Payable = purchases.Sum(x => x.TotalAmount - x.PaidAmount);
-        _loading = false;
+    }
+
+    private async Task LoadBackupsAsync()
+    {
+        Backups = await Db.BackupRecords.AsNoTracking().OrderByDescending(x => x.BackupDateUtc).ToListAsync();
+        _activeDbSizeKb = !DbOptions.IsPostgres && File.Exists(DbOptions.DatabasePath)
+            ? new FileInfo(DbOptions.DatabasePath).Length / 1024.0
+            : 0.0;
+    }
+
+    private async Task<string> GetCurrentUsernameAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        return state.User.FindFirst("username")?.Value ?? state.User.Identity?.Name ?? "admin";
+    }
+
+    private async Task RefreshGeneralLedgerAsync()
+    {
+        _actionError = null;
+        LedgerLines = await Db.JournalVoucherLines.Include(x => x.Account).Include(x => x.JournalVoucher)
+            .AsNoTracking().OrderBy(x => x.JournalVoucher.VoucherDate).ToListAsync();
+        _actionMessage = $"General Ledger refreshed ({LedgerLines.Count} entries).";
+    }
+
+    private async Task ExportGeneralLedgerExcel()
+    {
+        _actionError = null;
+        _actionMessage = "Generating General Ledger Excel workbook...";
+        await ExportLauncher.DownloadGeneralLedgerExcelAsync();
+    }
+
+    private async Task RefreshTrialBalanceAsync()
+    {
+        _actionError = null;
+        LedgerLines = await Db.JournalVoucherLines.Include(x => x.Account).Include(x => x.JournalVoucher)
+            .AsNoTracking().OrderBy(x => x.JournalVoucher.VoucherDate).ToListAsync();
+        await BuildTrialAndReportMetricsAsync();
+        _actionMessage = $"Trial Balance refreshed ({TrialRows.Count} accounts).";
+    }
+
+    private async Task ExportTrialBalanceExcel()
+    {
+        _actionError = null;
+        _actionMessage = "Generating Trial Balance Excel workbook...";
+        await ExportLauncher.DownloadTrialBalanceExcelAsync();
+    }
+
+    private async Task GenerateReportAsync()
+    {
+        _actionError = null;
+        await BuildTrialAndReportMetricsAsync();
+        _generatedReport = await WebReportBuilder.BuildAsync(Db, _selectedReportType);
+        _actionMessage = $"Generated {_generatedReport.ReportType} ({_generatedReport.Rows.Count} rows).";
+    }
+
+    private async Task ExportReportExcel()
+    {
+        _actionError = null;
+        _actionMessage = $"Generating {_selectedReportType} Excel workbook...";
+        await ExportLauncher.DownloadReportExcelAsync(_selectedReportType);
+    }
+
+    private async Task ExportReportPdf()
+    {
+        _actionError = null;
+        _actionMessage = $"Generating {_selectedReportType} PDF report...";
+        await ExportLauncher.DownloadReportPdfAsync(_selectedReportType);
+    }
+
+    private async Task RefreshAuditLogsAsync()
+    {
+        _actionError = null;
+        AuditLogs = await Db.AuditLogs.AsNoTracking().OrderByDescending(x => x.TimestampUtc).Take(200).ToListAsync();
+        _actionMessage = $"Audit Logs refreshed ({AuditLogs.Count} records).";
+    }
+
+    private async Task CreateBackupNowAsync()
+    {
+        _actionError = null;
+        if (DbOptions.IsPostgres)
+        {
+            _actionMessage = "Managed Cloud PostgreSQL is active. Snapshots are handled by your database provider.";
+            return;
+        }
+        _actionMessage = "Creating SQLite database backup (.db)...";
+        await ExportLauncher.DownloadBackupAsync();
+    }
+
+    private async Task RefreshBackupsAsync()
+    {
+        _actionError = null;
+        await LoadBackupsAsync();
+        _actionMessage = $"Backup history refreshed ({Backups.Count} records).";
+    }
+
+    private async Task RestoreBackupAsync(InputFileChangeEventArgs e)
+    {
+        _actionMessage = null;
+        _actionError = null;
+
+        var file = e.File;
+        if (file is null) return;
+
+        var tempUploadPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}_{Path.GetFileName(file.Name)}");
+        try
+        {
+            await using (var fs = File.Create(tempUploadPath))
+            {
+                await file.OpenReadStream(maxAllowedSize: 50 * 1024 * 1024).CopyToAsync(fs);
+            }
+
+            // Verify SQLite magic header before restoring
+            var header = new byte[16];
+            await using (var checkFs = File.OpenRead(tempUploadPath))
+            {
+                var read = await checkFs.ReadAsync(header.AsMemory(0, 16));
+                var headerText = System.Text.Encoding.ASCII.GetString(header, 0, read);
+                if (!headerText.StartsWith("SQLite format 3", StringComparison.Ordinal))
+                {
+                    _actionError = "Invalid backup file. Please upload a valid SQLite (.db) backup created by Beam Textile ERP.";
+                    return;
+                }
+            }
+
+            using (var sourceConn = new SqliteConnection($"Data Source={tempUploadPath}"))
+            using (var destConn = new SqliteConnection($"Data Source={DbOptions.DatabasePath}"))
+            {
+                await sourceConn.OpenAsync();
+                await destConn.OpenAsync();
+                sourceConn.BackupDatabase(destConn);
+            }
+
+            var username = await GetCurrentUsernameAsync();
+            await ErpAuditLogger.LogAsync(Db, username, "Restore", "Backup & Restore", file.Name, $"Restored database from uploaded backup {file.Name}");
+            await LoadRouteAsync();
+            _actionMessage = $"Database restored successfully from {file.Name}.";
+        }
+        catch (Exception ex)
+        {
+            _actionError = $"Restore failed: {ex.Message}";
+        }
+        finally
+        {
+            if (File.Exists(tempUploadPath))
+                File.Delete(tempUploadPath);
+        }
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        _actionError = null;
+        foreach (var edited in Settings)
+        {
+            var existing = await Db.AppSettings.FindAsync(edited.Id);
+            if (existing is not null)
+            {
+                existing.Value = edited.Value;
+                existing.UpdatedAtUtc = DateTime.UtcNow;
+            }
+        }
+        await Db.SaveChangesAsync();
+        var username = await GetCurrentUsernameAsync();
+        await ErpAuditLogger.LogAsync(Db, username, "Update", "Settings", "AppSettings", $"Updated {Settings.Count} configuration settings");
+        Settings = await Db.AppSettings.AsNoTracking().OrderBy(x => x.Category).ThenBy(x => x.Key).ToListAsync();
+        _actionMessage = "Settings saved successfully.";
     }
 
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
@@ -268,6 +587,7 @@
         await Db.SaveChangesAsync();
         Vouchers = await Db.JournalVouchers.AsNoTracking().OrderByDescending(x => x.VoucherDate).ToListAsync();
         LedgerLines = await Db.JournalVoucherLines.Include(x => x.Account).Include(x => x.JournalVoucher).AsNoTracking().OrderBy(x => x.JournalVoucher.VoucherDate).ToListAsync();
+        await BuildTrialAndReportMetricsAsync();
         _journalEditing = false;
     }
 

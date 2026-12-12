@@ -3,11 +3,12 @@ using BeamTextileERP.Domain.Administration;
 using BeamTextileERP.Domain.Masters;
 using BeamTextileERP.Domain.Operations;
 using BeamTextileERP.Domain.Security;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BeamTextileERP.Infrastructure.Persistence;
 
-public sealed class BeamDbContext : DbContext
+public sealed class BeamDbContext : DbContext, IDataProtectionKeyContext
 {
     public BeamDbContext(DbContextOptions<BeamDbContext> options) : base(options) { }
 
@@ -30,6 +31,7 @@ public sealed class BeamDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<BackupRecord> BackupRecords => Set<BackupRecord>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -4,10 +4,12 @@
 @page "/processing"
 @page "/cash-bank"
 @attribute [Authorize]
-@rendermode InteractiveServer
 @implements IDisposable
+@using BeamTextileERP.Infrastructure.Administration
 @inject BeamTextileERP.Infrastructure.Persistence.BeamDbContext Db
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IErpExportLauncher ExportLauncher
 
 <PageTitle>@Title</PageTitle>
 <section class="page-heading">
@@ -15,6 +17,7 @@
 </section>
 
 @if (!string.IsNullOrEmpty(_actionMessage)) { <div class="action-status">@_actionMessage</div> }
+@if (!string.IsNullOrEmpty(_actionError)) { <div class="action-error">@_actionError</div> }
 
 <section class="panel">
     @if (_loading)
@@ -40,9 +43,14 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelSales">Cancel</button><button class="primary-button" @onclick="SaveSalesAsync">Save &amp; Post</button></div>
             </section>
         }
-        <div class="module-toolbar"><input class="module-search" placeholder="Search sales invoice number or customer name" /><button class="primary-button" @onclick="NewSales">New Sales Invoice</button><button class="navy-button" @onclick="ShowAction">Mark Paid</button><button class="soft-button" @onclick="ShowAction">Print / PDF</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Status</th><th class="number">Subtotal</th><th class="number">Tax</th><th class="number">Total</th></tr></thead>
-        <tbody>@foreach (var item in Sales) { <tr><td><strong>@item.InvoiceNumber</strong></td><td>@item.InvoiceDate.ToString("dd MMM yyyy")</td><td>@item.Customer.Name</td><td>@item.Status</td><td class="number">@item.Subtotal.ToString("N2")</td><td class="number">@item.TaxAmount.ToString("N2")</td><td class="number">@item.TotalAmount.ToString("N2")</td></tr> }</tbody></table></div>
+        <div class="module-toolbar">
+            <input class="module-search" @bind="_salesSearch" @bind:event="oninput" placeholder="Search sales invoice number or customer name" />
+            <button class="primary-button" @onclick="NewSales">New Sales Invoice</button>
+            <button class="navy-button" @onclick="MarkSelectedSalesPaidAsync">Mark Paid</button>
+            <button class="soft-button" @onclick="PrintSelectedSalesPdf">Print / PDF</button>
+        </div>
+        <div class="table-wrap clickable-rows"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Status</th><th class="number">Subtotal</th><th class="number">Tax</th><th class="number">Total</th></tr></thead>
+        <tbody>@foreach (var item in FilteredSales) { <tr class="@(item.Id == _selectedSalesId ? "selected-row" : "")" @onclick="() => _selectedSalesId = item.Id"><td><strong>@item.InvoiceNumber</strong></td><td>@item.InvoiceDate.ToString("dd MMM yyyy")</td><td>@item.Customer.Name</td><td>@item.Status</td><td class="number">@item.Subtotal.ToString("N2")</td><td class="number">@item.TaxAmount.ToString("N2")</td><td class="number">@item.TotalAmount.ToString("N2")</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "purchases")
     {
@@ -63,9 +71,14 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelPurchase">Cancel</button><button class="primary-button" @onclick="SavePurchaseAsync">Save &amp; Post</button></div>
             </section>
         }
-        <div class="module-toolbar"><input class="module-search" placeholder="Search purchase invoice number or supplier name" /><button class="primary-button" @onclick="NewPurchase">New Purchase Invoice</button><button class="navy-button" @onclick="ShowAction">Mark Paid</button><button class="soft-button" @onclick="ShowAction">Print / PDF</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Status</th><th class="number">Subtotal</th><th class="number">Tax</th><th class="number">Total</th></tr></thead>
-        <tbody>@foreach (var item in Purchases) { <tr><td><strong>@item.InvoiceNumber</strong></td><td>@item.InvoiceDate.ToString("dd MMM yyyy")</td><td>@item.Supplier.Name</td><td>@item.Status</td><td class="number">@item.Subtotal.ToString("N2")</td><td class="number">@item.TaxAmount.ToString("N2")</td><td class="number">@item.TotalAmount.ToString("N2")</td></tr> }</tbody></table></div>
+        <div class="module-toolbar">
+            <input class="module-search" @bind="_purchaseSearch" @bind:event="oninput" placeholder="Search purchase invoice number or supplier name" />
+            <button class="primary-button" @onclick="NewPurchase">New Purchase Invoice</button>
+            <button class="navy-button" @onclick="MarkSelectedPurchasePaidAsync">Mark Paid</button>
+            <button class="soft-button" @onclick="PrintSelectedPurchasePdf">Print / PDF</button>
+        </div>
+        <div class="table-wrap clickable-rows"><table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Status</th><th class="number">Subtotal</th><th class="number">Tax</th><th class="number">Total</th></tr></thead>
+        <tbody>@foreach (var item in FilteredPurchases) { <tr class="@(item.Id == _selectedPurchaseId ? "selected-row" : "")" @onclick="() => _selectedPurchaseId = item.Id"><td><strong>@item.InvoiceNumber</strong></td><td>@item.InvoiceDate.ToString("dd MMM yyyy")</td><td>@item.Supplier.Name</td><td>@item.Status</td><td class="number">@item.Subtotal.ToString("N2")</td><td class="number">@item.TaxAmount.ToString("N2")</td><td class="number">@item.TotalAmount.ToString("N2")</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "inventory")
     {
@@ -87,9 +100,12 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelStock">Cancel</button><button class="primary-button" @onclick="SaveStockAsync">Save Movement</button></div>
             </section>
         }
-        <div class="module-toolbar"><input class="module-search" placeholder="Search fabric code, name, warehouse, or stock reference" /><button class="primary-button" @onclick="NewStock">Stock Adjustment / Opening</button></div>
+        <div class="module-toolbar">
+            <input class="module-search" @bind="_stockSearch" @bind:event="oninput" placeholder="Search fabric code, name, warehouse, or stock reference" />
+            <button class="primary-button" @onclick="NewStock">Stock Adjustment / Opening</button>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Fabric</th><th>Movement</th><th>Reference</th><th>Warehouse</th><th class="number">In</th><th class="number">Out</th><th class="number">Cost</th></tr></thead>
-        <tbody>@foreach (var item in Movements) { <tr><td>@item.MovementDate.ToString("dd MMM yyyy")</td><td><strong>@item.FabricItem.Name</strong></td><td>@item.MovementType</td><td>@item.ReferenceNumber</td><td>@item.Warehouse</td><td class="number">@item.QuantityIn.ToString("N2")</td><td class="number">@item.QuantityOut.ToString("N2")</td><td class="number">@item.TotalCost.ToString("N2")</td></tr> }</tbody></table></div>
+        <tbody>@foreach (var item in FilteredMovements) { <tr><td>@item.MovementDate.ToString("dd MMM yyyy")</td><td><strong>@item.FabricItem.Name</strong></td><td>@item.MovementType</td><td>@item.ReferenceNumber</td><td>@item.Warehouse</td><td class="number">@item.QuantityIn.ToString("N2")</td><td class="number">@item.QuantityOut.ToString("N2")</td><td class="number">@item.TotalCost.ToString("N2")</td></tr> }</tbody></table></div>
     }
     else if (RouteName == "processing")
     {
@@ -113,9 +129,12 @@
                 <div class="form-actions"><button class="secondary-button" @onclick="CancelProcessing">Cancel</button><button class="primary-button" @onclick="SaveProcessingAsync">Save Order</button></div>
             </section>
         }
-        <div class="module-toolbar"><button class="primary-button" @onclick="NewProcessing">New Processing Order</button><button class="navy-button" @onclick="ShowAction">Mark Completed</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Processor</th><th>Fabric</th><th>Process</th><th class="number">Input</th><th class="number">Output</th><th>Status</th></tr></thead>
-        <tbody>@foreach (var item in Processing) { <tr><td><strong>@item.OrderNumber</strong></td><td>@item.OrderDate.ToString("dd MMM yyyy")</td><td>@item.ProcessorName</td><td>@item.FabricItem.Name</td><td>@item.ProcessType</td><td class="number">@item.InputQuantity.ToString("N2")</td><td class="number">@item.OutputQuantity.ToString("N2")</td><td>@item.Status</td></tr> }</tbody></table></div>
+        <div class="module-toolbar">
+            <button class="primary-button" @onclick="NewProcessing">New Processing Order</button>
+            <button class="navy-button" @onclick="MarkSelectedProcessingCompletedAsync">Mark Completed</button>
+        </div>
+        <div class="table-wrap clickable-rows"><table><thead><tr><th>Order</th><th>Date</th><th>Processor</th><th>Fabric</th><th>Process</th><th class="number">Input</th><th class="number">Output</th><th>Status</th></tr></thead>
+        <tbody>@foreach (var item in Processing) { <tr class="@(item.Id == _selectedProcessingId ? "selected-row" : "")" @onclick="() => _selectedProcessingId = item.Id"><td><strong>@item.OrderNumber</strong></td><td>@item.OrderDate.ToString("dd MMM yyyy")</td><td>@item.ProcessorName</td><td>@item.FabricItem.Name</td><td>@item.ProcessType</td><td class="number">@item.InputQuantity.ToString("N2")</td><td class="number">@item.OutputQuantity.ToString("N2")</td><td>@item.Status</td></tr> }</tbody></table></div>
     }
     else
     {
@@ -147,6 +166,7 @@
 @code {
     private bool _loading = true;
     private string? _actionMessage;
+    private string? _actionError;
     private string RouteName = "sales";
     private string Title => RouteName switch { "purchases" => "Purchase Invoices", "inventory" => "Inventory", "processing" => "Processing", "cash-bank" => "Cash & Bank", _ => "Sales Invoices" };
     private List<SalesInvoice> Sales = new();
@@ -155,6 +175,12 @@
     private List<ProcessingOrder> Processing = new();
     private List<CashBankTransaction> CashTransactions = new();
     private List<FabricItem> FabricsList = new();
+    private long? _selectedSalesId;
+    private long? _selectedPurchaseId;
+    private long? _selectedProcessingId;
+    private string _salesSearch = string.Empty;
+    private string _purchaseSearch = string.Empty;
+    private string _stockSearch = string.Empty;
     private bool _stockEditing;
     private string? _stockFabricId;
     private string _stockMovementType = "Opening";
@@ -201,6 +227,120 @@
     private decimal _cashAmount;
     private string _cashNarration = string.Empty;
     private string? _cashError;
+
+    private IEnumerable<SalesInvoice> FilteredSales => Sales.Where(x =>
+        string.IsNullOrWhiteSpace(_salesSearch) ||
+        x.InvoiceNumber.Contains(_salesSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.Customer.Name.Contains(_salesSearch, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<PurchaseInvoice> FilteredPurchases => Purchases.Where(x =>
+        string.IsNullOrWhiteSpace(_purchaseSearch) ||
+        x.InvoiceNumber.Contains(_purchaseSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.Supplier.Name.Contains(_purchaseSearch, StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<InventoryMovement> FilteredMovements => Movements.Where(x =>
+        string.IsNullOrWhiteSpace(_stockSearch) ||
+        x.FabricItem.Code.Contains(_stockSearch, StringComparison.OrdinalIgnoreCase) ||
+        x.FabricItem.Name.Contains(_stockSearch, StringComparison.OrdinalIgnoreCase) ||
+        (x.Warehouse?.Contains(_stockSearch, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (x.ReferenceNumber?.Contains(_stockSearch, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private async Task<string> GetCurrentUsernameAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        return state.User.FindFirst("username")?.Value ?? state.User.Identity?.Name ?? "admin";
+    }
+
+    private async Task MarkSelectedSalesPaidAsync()
+    {
+        _actionMessage = null;
+        _actionError = null;
+        var targetId = _selectedSalesId ?? FilteredSales.FirstOrDefault()?.Id;
+        if (targetId is null) { _actionError = "No sales invoice available to mark paid."; return; }
+
+        var invoice = await Db.SalesInvoices.FindAsync(targetId.Value);
+        if (invoice is null) { _actionError = "Selected sales invoice was not found."; return; }
+        if (invoice.Status == DocumentStatus.Paid)
+        {
+            _actionMessage = $"Invoice {invoice.InvoiceNumber} is already Paid.";
+            return;
+        }
+
+        invoice.ReceivedAmount = invoice.TotalAmount;
+        invoice.Status = DocumentStatus.Paid;
+        invoice.UpdatedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await ErpAuditLogger.LogAsync(Db, await GetCurrentUsernameAsync(), "Update", "Sales Invoice", invoice.InvoiceNumber, "Marked sales invoice as Paid");
+        Sales = await Db.SalesInvoices.Include(x => x.Customer).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
+        _actionMessage = $"Invoice {invoice.InvoiceNumber} marked as Paid.";
+    }
+
+    private async Task PrintSelectedSalesPdf()
+    {
+        _actionError = null;
+        var targetId = _selectedSalesId ?? FilteredSales.FirstOrDefault()?.Id;
+        if (targetId is null) { _actionError = "Please select a sales invoice first."; return; }
+        _actionMessage = "Generating Sales Invoice PDF...";
+        await ExportLauncher.DownloadSalesInvoicePdfAsync(targetId.Value);
+    }
+
+    private async Task MarkSelectedPurchasePaidAsync()
+    {
+        _actionMessage = null;
+        _actionError = null;
+        var targetId = _selectedPurchaseId ?? FilteredPurchases.FirstOrDefault()?.Id;
+        if (targetId is null) { _actionError = "No purchase invoice available to mark paid."; return; }
+
+        var invoice = await Db.PurchaseInvoices.FindAsync(targetId.Value);
+        if (invoice is null) { _actionError = "Selected purchase invoice was not found."; return; }
+        if (invoice.Status == DocumentStatus.Paid)
+        {
+            _actionMessage = $"Purchase invoice {invoice.InvoiceNumber} is already Paid.";
+            return;
+        }
+
+        invoice.PaidAmount = invoice.TotalAmount;
+        invoice.Status = DocumentStatus.Paid;
+        invoice.UpdatedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await ErpAuditLogger.LogAsync(Db, await GetCurrentUsernameAsync(), "Update", "Purchase Invoice", invoice.InvoiceNumber, "Marked purchase invoice as Paid");
+        Purchases = await Db.PurchaseInvoices.Include(x => x.Supplier).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
+        _actionMessage = $"Purchase invoice {invoice.InvoiceNumber} marked as Paid.";
+    }
+
+    private async Task PrintSelectedPurchasePdf()
+    {
+        _actionError = null;
+        var targetId = _selectedPurchaseId ?? FilteredPurchases.FirstOrDefault()?.Id;
+        if (targetId is null) { _actionError = "Please select a purchase invoice first."; return; }
+        _actionMessage = "Generating Purchase Invoice PDF...";
+        await ExportLauncher.DownloadPurchaseInvoicePdfAsync(targetId.Value);
+    }
+
+    private async Task MarkSelectedProcessingCompletedAsync()
+    {
+        _actionMessage = null;
+        _actionError = null;
+        var targetId = _selectedProcessingId ?? Processing.FirstOrDefault()?.Id;
+        if (targetId is null) { _actionError = "No processing order available."; return; }
+
+        var order = await Db.ProcessingOrders.FindAsync(targetId.Value);
+        if (order is null) { _actionError = "Selected processing order was not found."; return; }
+        if (order.Status == ProcessingStatus.Completed)
+        {
+            _actionMessage = $"Processing order {order.OrderNumber} is already Completed.";
+            return;
+        }
+
+        if (order.OutputQuantity <= 0) order.OutputQuantity = order.InputQuantity;
+        order.WastageQuantity = Math.Max(0m, order.InputQuantity - order.OutputQuantity);
+        order.Status = ProcessingStatus.Completed;
+        order.UpdatedAtUtc = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await ErpAuditLogger.LogAsync(Db, await GetCurrentUsernameAsync(), "Update", "Processing", order.OrderNumber, "Marked processing order as Completed");
+        Processing = await Db.ProcessingOrders.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.OrderDate).ToListAsync();
+        _actionMessage = $"Processing order {order.OrderNumber} marked as Completed.";
+    }
 
     private void NewStock()
     {
@@ -254,7 +394,7 @@
 
     private void NewProcessing()
     {
-        var count = 1;
+        var count = Processing.Count + 1;
         _processingModel = new ProcessingOrder
         {
             OrderNumber = $"PO-{DateTime.Today:yyyyMM}-{count:D4}",
@@ -294,6 +434,7 @@
         Db.ProcessingOrders.Add(model);
         await Db.SaveChangesAsync();
         Processing = await Db.ProcessingOrders.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.OrderDate).ToListAsync();
+        _selectedProcessingId = Processing.FirstOrDefault()?.Id;
         _processingEditing = false;
     }
 
@@ -350,6 +491,7 @@
         await Db.SaveChangesAsync();
         Sales = await Db.SalesInvoices.Include(x => x.Customer).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
         Movements = await Db.InventoryMovements.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.MovementDate).ToListAsync();
+        _selectedSalesId = Sales.FirstOrDefault()?.Id;
         _salesEditing = false;
     }
 
@@ -408,6 +550,7 @@
         await Db.SaveChangesAsync();
         Purchases = await Db.PurchaseInvoices.Include(x => x.Supplier).AsNoTracking().OrderByDescending(x => x.InvoiceDate).ToListAsync();
         Movements = await Db.InventoryMovements.Include(x => x.FabricItem).AsNoTracking().OrderByDescending(x => x.MovementDate).ToListAsync();
+        _selectedPurchaseId = Purchases.FirstOrDefault()?.Id;
         _purchaseEditing = false;
     }
 
@@ -455,11 +598,6 @@
         _cashEditing = false;
     }
 
-    private void ShowAction()
-    {
-        _actionMessage = "Action is ready for this module.";
-    }
-
     protected override async Task OnInitializedAsync()
     {
         Navigation.LocationChanged += OnLocationChanged;
@@ -470,6 +608,8 @@
     {
         await InvokeAsync(async () =>
         {
+            _actionMessage = null;
+            _actionError = null;
             await LoadRouteAsync();
             StateHasChanged();
         });
@@ -487,6 +627,9 @@
         CustomersList = await Db.Customers.Where(x => x.IsActive).AsNoTracking().OrderBy(x => x.Name).ToListAsync();
         SuppliersList = await Db.Suppliers.Where(x => x.IsActive).AsNoTracking().OrderBy(x => x.Name).ToListAsync();
         AccountsList = await Db.Accounts.Where(x => x.IsActive && x.IsPostingAccount).AsNoTracking().OrderBy(x => x.Code).ToListAsync();
+        _selectedSalesId ??= Sales.FirstOrDefault()?.Id;
+        _selectedPurchaseId ??= Purchases.FirstOrDefault()?.Id;
+        _selectedProcessingId ??= Processing.FirstOrDefault()?.Id;
         _loading = false;
     }
 

@@ -1,0 +1,45 @@
+name: Build Android & macOS (MAUI Blazor Hybrid)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'BeamTextileERP.Maui/**'
+      - 'BeamTextileERP.Shared/**'
+      - 'BeamTextileERP.Domain/**'
+      - 'BeamTextileERP.Application/**'
+      - 'BeamTextileERP.Infrastructure/**'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+      - name: Publish Android APK
+        run: dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net8.0-android -c Release -p:AndroidPackageFormat=apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beam-textile-erp-android
+          path: BeamTextileERP.Maui/bin/Release/net8.0-android/publish/*-Signed.apk
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install MAUI MacCatalyst workload
+        run: dotnet workload install maui-maccatalyst
+      - name: Publish macOS app
+        run: dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net8.0-maccatalyst -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beam-textile-erp-macos
+          path: BeamTextileERP.Maui/bin/Release/net8.0-maccatalyst/maccatalyst-arm64/publish/*.app
