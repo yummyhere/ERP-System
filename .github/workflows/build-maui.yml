@@ -19,17 +19,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Install Android workload
-        run: |
-          dotnet workload install maui-android
-          dotnet workload restore BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -p:TargetFrameworks=net8.0-android
+        run: dotnet workload install maui-android
       - name: Publish Android APK
-        run: dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net8.0-android -p:TargetFrameworks=net8.0-android -c Release -p:AndroidPackageFormat=apk
+        run: dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net10.0-android -p:TargetFrameworks=net10.0-android -c Release -p:AndroidPackageFormat=apk
       - uses: actions/upload-artifact@v4
         with:
           name: beam-textile-erp-android
-          path: BeamTextileERP.Maui/bin/Release/net8.0-android/**/publish/*-Signed.apk
+          path: BeamTextileERP.Maui/bin/Release/net10.0-android/**/publish/*-Signed.apk
           if-no-files-found: error
 
   build-macos:
@@ -38,15 +36,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Install MacCatalyst workload
-        run: |
-          dotnet workload install maui-maccatalyst
-          dotnet workload restore BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -p:TargetFrameworks=net8.0-maccatalyst
+        run: dotnet workload install maui-maccatalyst
       - name: Publish macOS app
-        run: dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net8.0-maccatalyst -p:TargetFrameworks=net8.0-maccatalyst -c Release
+        run: dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net10.0-maccatalyst -p:TargetFrameworks=net10.0-maccatalyst -c Release
       - uses: actions/upload-artifact@v4
         with:
           name: beam-textile-erp-macos
-          path: BeamTextileERP.Maui/bin/Release/net8.0-maccatalyst/**/publish/*.app
+          path: BeamTextileERP.Maui/bin/Release/net10.0-maccatalyst/**/publish/*.app
           if-no-files-found: error
