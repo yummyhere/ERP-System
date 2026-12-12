@@ -35,8 +35,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
+        id: setup-dotnet
         with:
           dotnet-version: '9.0.x'
+      - name: Pin .NET 9 SDK for Xcode 16.4 compatibility
+        run: dotnet new globaljson --sdk-version ${{ steps.setup-dotnet.outputs.dotnet-version }} --force
       - name: Install MacCatalyst workload
         run: dotnet workload install maui-maccatalyst
       - name: Publish macOS app
