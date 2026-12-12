@@ -24,8 +24,6 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
-    <key>XSAppIconAssets</key>
-    <string>Assets.xcassets/appicon.appiconset</string>
     <key>CFBundleDisplayName</key>
     <string>Beam Textile ERP</string>
     <key>CFBundleIdentifier</key>
