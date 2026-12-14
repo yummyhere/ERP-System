@@ -297,7 +297,8 @@ app.MapGet("/api/backup/download", async (HttpContext httpContext, BeamDbContext
 }).RequireAuthorization();
 
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .AddAdditionalAssemblies(typeof(BeamTextileERP.Shared.Components.Layout.MainLayout).Assembly);
 
 app.Run();
 
