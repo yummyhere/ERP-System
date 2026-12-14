@@ -1,9 +1,9 @@
 const releaseText = document.querySelector("#releaseText");
 
 const messages = {
-  "#downloadButton": "Opening the Windows installer on GitHub Releases...",
-  "#downloadAndroidButton": "Downloading Android APK from GitHub Releases...",
-  "#downloadMacButton": "Downloading macOS app bundle from GitHub Releases..."
+  "#downloadButton": "Downloading Windows installer (BeamTextileERP-Setup.exe)...",
+  "#downloadAndroidButton": "Downloading Android APK (BeamTextileERP-Android.apk)...",
+  "#downloadMacButton": "Downloading macOS app (BeamTextileERP-macOS.zip)..."
 };
 
 Object.entries(messages).forEach(([selector, message]) => {
@@ -13,4 +13,12 @@ Object.entries(messages).forEach(([selector, message]) => {
       releaseText.textContent = message;
     });
   }
+});
+
+document.querySelectorAll("[data-download-msg]").forEach((el) => {
+  el.addEventListener("click", () => {
+    if (releaseText) {
+      releaseText.textContent = el.getAttribute("data-download-msg");
+    }
+  });
 });

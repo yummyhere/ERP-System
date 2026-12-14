@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#173b57">
   <title>Beam Textile ERP | Textile Operations, Connected</title>
   <meta name="description" content="Explore Beam Textile ERP in your browser or download for Windows, Android, and macOS.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,7 +16,11 @@
       <span class="brand-mark">BT</span>
       <span><strong>BEAM TEXTILE</strong><small>ERP ACCOUNTING</small></span>
     </a>
-    <a class="top-link" href="https://github.com/yummyhere/ERP-System/releases/latest">Release notes <span aria-hidden="true">↗</span></a>
+    <nav class="top-nav" aria-label="Primary">
+      <a class="nav-link" href="#downloads">Downloads</a>
+      <a class="nav-link" href="#modules">Modules</a>
+      <a class="top-link" href="https://github.com/yummyhere/ERP-System/releases/latest" target="_blank" rel="noopener">Release notes <span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
 
   <main id="top">
@@ -22,68 +28,124 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="live-dot"></span> BUILT FOR TEXTILE OPERATIONS</p>
         <h1>Beam Textile ERP</h1>
-        <p class="intro">Purchases, sales, stock, processing, and accounts together in one clear workspace.</p>
+        <p class="intro">Purchases, sales, fabric inventory, dyeing &amp; processing, and double-entry accounting together in one unified workspace.</p>
         <div class="actions">
           <a class="button primary" id="demoButton" href="https://beam-textile-erp-demo.vercel.app/login" target="_blank" rel="noopener">
             Open Browser Demo <span class="button-arrow" aria-hidden="true">↗</span>
           </a>
-          <a class="button secondary" id="downloadButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
-            <span class="download-icon" aria-hidden="true">↓</span> Download Windows App
-          </a>
-          <a class="button secondary" id="downloadAndroidButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Android.apk">
-            <span class="download-icon" aria-hidden="true">↓</span> Download Android (.apk)
-          </a>
-          <a class="button secondary" id="downloadMacButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-macOS.zip">
-            <span class="download-icon" aria-hidden="true">↓</span> Download macOS (.zip)
+          <a class="button secondary" href="#downloads">
+            <span class="download-icon" aria-hidden="true">↓</span> Download Apps
           </a>
         </div>
-        <p class="release" id="releaseText"><span>Version 0.3.0</span><span>Windows 10/11</span><span>Android APK</span><span>macOS App</span></p>
+        <div class="quick-platforms" aria-label="Quick downloads">
+          <a class="platform-pill" id="downloadButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
+            <strong>Windows</strong><span>.exe</span>
+          </a>
+          <a class="platform-pill" id="downloadAndroidButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Android.apk">
+            <strong>Android</strong><span>.apk</span>
+          </a>
+          <a class="platform-pill" id="downloadMacButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-macOS.zip">
+            <strong>macOS</strong><span>.zip</span>
+          </a>
+        </div>
+        <p class="release" id="releaseText"><span>Version 0.3.0</span><span>Offline SQLite &amp; Cloud Web</span><span>Default login: admin / Admin@123</span></p>
       </div>
 
       <div class="product-preview" aria-label="ERP module preview">
         <div class="preview-window">
-          <div class="window-chrome"><span></span><span></span><span></span><small>BEAM TEXTILE ERP</small></div>
+          <div class="window-chrome"><span></span><span></span><span></span><small>BEAM TEXTILE ERP — LIVE WORKSPACE</small></div>
           <div class="preview-app">
-          <div class="preview-sidebar">
-            <strong>BEAM TEXTILE</strong>
-            <span class="selected">Dashboard</span>
-            <small>Masters</small>
-            <span>Customers</span>
-            <span>Suppliers</span>
-            <small>Operations</small>
-            <span>Sales Invoice</span>
-            <span>Purchase Invoice</span>
-            <span>Inventory</span>
-          </div>
-          <div class="preview-main">
-            <div class="preview-header"><strong>Dashboard</strong><span>System Administrator</span></div>
-            <div class="preview-content">
-              <div class="preview-title"><strong>Business Overview</strong><span>LIVE DATA</span></div>
-              <div class="metrics">
-                <div><small>Customer Receivables</small><strong>PKR 279,400</strong></div>
-                <div><small>Supplier Payables</small><strong>PKR 360,400</strong></div>
-                <div><small>Inventory Value</small><strong>PKR 826,000</strong></div>
-              </div>
-              <div class="preview-table">
-                <div class="table-head"><span>Date</span><span>Voucher</span><span>Module</span><span>Description</span></div>
-                <div class="table-row"><span>08-Dec-2026</span><span>SI-001</span><span>Sales</span><span>Fabric invoice</span></div>
-                <div class="table-row"><span>06-Dec-2026</span><span>PI-001</span><span>Purchase</span><span>Yarn supply</span></div>
+            <div class="preview-sidebar">
+              <strong>BEAM TEXTILE</strong>
+              <span class="selected">Dashboard</span>
+              <small>MASTERS</small>
+              <span>Customers</span>
+              <span>Suppliers</span>
+              <span>Fabric Items</span>
+              <small>OPERATIONS</small>
+              <span>Sales Invoice</span>
+              <span>Purchase Invoice</span>
+              <span>Inventory</span>
+              <span>Processing</span>
+            </div>
+            <div class="preview-main">
+              <div class="preview-header"><strong>Dashboard</strong><span>System Administrator</span></div>
+              <div class="preview-content">
+                <div class="preview-title"><strong>Business Overview</strong><span>LIVE DATA</span></div>
+                <div class="metrics">
+                  <div><small>Customer Receivables</small><strong>PKR 279,400</strong></div>
+                  <div><small>Supplier Payables</small><strong>PKR 360,400</strong></div>
+                  <div><small>Inventory Value</small><strong>PKR 826,000</strong></div>
+                </div>
+                <div class="preview-table">
+                  <div class="table-head"><span>Date</span><span>Voucher</span><span>Module</span><span>Description</span></div>
+                  <div class="table-row"><span>08-Dec-2026</span><span>SI-001</span><span>Sales</span><span>Fabric invoice</span></div>
+                  <div class="table-row"><span>06-Dec-2026</span><span>PI-001</span><span>Purchase</span><span>Yarn supply</span></div>
+                </div>
               </div>
             </div>
-          </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="features">
-      <article><span class="feature-index">01</span><div><strong>Masters</strong><p>Customers, suppliers, fabric items, accounts, and tax rules.</p></div></article>
-      <article><span class="feature-index">02</span><div><strong>Operations</strong><p>Sales, purchases, stock movement, processing, and cash flow.</p></div></article>
-      <article><span class="feature-index">03</span><div><strong>Accounting</strong><p>Journal vouchers, ledger, trial balance, and reports.</p></div></article>
+    <section class="downloads-section" id="downloads">
+      <div class="section-header">
+        <span class="section-kicker">CROSS-PLATFORM</span>
+        <h2>Download for your device</h2>
+        <p>Run completely offline on your desktop or phone with local SQLite, or launch the browser demo from anywhere.</p>
+      </div>
+      <div class="download-grid">
+        <article class="download-card">
+          <div class="card-top">
+            <span class="platform-badge">WINDOWS</span>
+            <span class="file-tag">Setup .exe</span>
+          </div>
+          <h3>Windows Desktop</h3>
+          <p>Native WPF desktop application with self-contained 64-bit installer for Windows 10 &amp; 11.</p>
+          <a class="button primary card-btn" data-download-msg="Downloading Windows installer (BeamTextileERP-Setup.exe)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
+            ↓ Download for Windows
+          </a>
+        </article>
+
+        <article class="download-card">
+          <div class="card-top">
+            <span class="platform-badge android">ANDROID</span>
+            <span class="file-tag">Signed .apk</span>
+          </div>
+          <h3>Android App</h3>
+          <p>Mobile-responsive ERP app with slide-out navigation, offline SQLite storage, and PDF/Excel sharing.</p>
+          <a class="button primary card-btn" data-download-msg="Downloading Android APK (BeamTextileERP-Android.apk)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Android.apk">
+            ↓ Download for Android
+          </a>
+        </article>
+
+        <article class="download-card">
+          <div class="card-top">
+            <span class="platform-badge macos">MACOS</span>
+            <span class="file-tag">App .zip</span>
+          </div>
+          <h3>macOS Desktop</h3>
+          <p>Native Mac app bundle with offline SQLite persistence. Unzip and right-click → Open on first launch.</p>
+          <a class="button primary card-btn" data-download-msg="Downloading macOS app (BeamTextileERP-macOS.zip)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-macOS.zip">
+            ↓ Download for macOS
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section class="features" id="modules">
+      <article><span class="feature-index">01</span><div><strong>Masters &amp; Tax Rules</strong><p>Customers, suppliers, fabric items, 4-tier chart of accounts, and configurable sales tax rules.</p></div></article>
+      <article><span class="feature-index">02</span><div><strong>Textile Operations</strong><p>Sales &amp; purchase invoices, stock movements, dyeing/processing orders, and cash &amp; bank vouchers.</p></div></article>
+      <article><span class="feature-index">03</span><div><strong>Double-Entry Accounting</strong><p>Balanced journal vouchers, general ledger, trial balance, audit logs, and PDF/Excel exports.</p></div></article>
     </section>
   </main>
 
-  <footer><a class="footer-brand" href="#top">BEAM TEXTILE ERP</a><span>Textile operations, connected.</span><a href="https://github.com/yummyhere/ERP-System/releases/latest">GitHub Releases ↗</a></footer>
+  <footer>
+    <a class="footer-brand" href="#top">BEAM TEXTILE ERP</a>
+    <span>Textile operations, connected across Windows, Android, macOS, and Web.</span>
+    <a href="https://github.com/yummyhere/ERP-System/releases/latest" target="_blank" rel="noopener">GitHub Releases ↗</a>
+  </footer>
   <script src="script.js"></script>
 </body>
 </html>
