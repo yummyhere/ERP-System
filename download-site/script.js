@@ -1,6 +1,16 @@
-const releaseButton = document.querySelector("#downloadButton");
+const releaseText = document.querySelector("#releaseText");
 
-releaseButton.addEventListener("click", () => {
-  const releaseText = document.querySelector("#releaseText");
-  releaseText.textContent = "Opening the Windows installer on GitHub Releases...";
+const messages = {
+  "#downloadButton": "Opening the Windows installer on GitHub Releases...",
+  "#downloadAndroidButton": "Downloading Android APK from GitHub Releases...",
+  "#downloadMacButton": "Downloading macOS app bundle from GitHub Releases..."
+};
+
+Object.entries(messages).forEach(([selector, message]) => {
+  const button = document.querySelector(selector);
+  if (button && releaseText) {
+    button.addEventListener("click", () => {
+      releaseText.textContent = message;
+    });
+  }
 });
