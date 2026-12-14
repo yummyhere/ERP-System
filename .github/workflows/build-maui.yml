@@ -38,8 +38,17 @@ jobs:
         id: setup-dotnet
         with:
           dotnet-version: '9.0.x'
-      - name: Pin .NET 9 SDK for Xcode 16.4 compatibility
+      - name: Pin .NET 9 SDK for Xcode 26.5 compatibility
         run: dotnet new globaljson --sdk-version ${{ steps.setup-dotnet.outputs.dotnet-version }} --force
+      - name: Select Xcode 26.5 if available
+        run: |
+          ls -d /Applications/Xcode*
+          if [ -d "/Applications/Xcode_26.5.app/Contents/Developer" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.5.app/Contents/Developer"
+          elif [ -d "/Applications/Xcode_26.5.0.app/Contents/Developer" ]; then
+            sudo xcode-select -s "/Applications/Xcode_26.5.0.app/Contents/Developer"
+          fi
+          xcodebuild -version
       - name: Install MacCatalyst workload
         run: dotnet workload install maui-maccatalyst
       - name: Publish macOS app
