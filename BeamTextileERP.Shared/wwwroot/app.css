@@ -171,28 +171,6 @@ td { font-size: 13px; }
 .form-grid .full-span { grid-column: 1 / -1; }
 .form-grid label span { color: #6b7280; font-size: 11px; font-weight: 400; }
 .form-grid select { height: 38px; border: 1px solid #dde3e8; border-radius: 4px; background: white; padding: 0 8px; }
-@media (max-width: 900px) {
-    .erp-shell { grid-template-columns: 72px minmax(0, 1fr); }
-    .erp-sidebar { padding: 18px 8px; }
-    .erp-brand { justify-content: center; margin: 0 0 18px; }
-    .erp-brand > span:last-child, .nav-heading, .erp-nav a { font-size: 0; }
-    .erp-nav a { justify-content: center; padding: 0; }
-    .erp-nav a::first-letter { font-size: 12px; }
-    .metric-grid { grid-template-columns: repeat(2, 1fr); }
-    .dashboard-grid { grid-template-columns: 1fr; }
-    .form-grid { grid-template-columns: repeat(2, 1fr); }
-    .login-page { grid-template-columns: 1fr; }
-    .login-visual { display: none; }
-}
-@media (max-width: 560px) {
-    .erp-shell { grid-template-columns: 1fr; }
-    .erp-sidebar { position: static; height: auto; }
-    .erp-nav { display: grid; grid-template-columns: repeat(3, 1fr); }
-    .erp-nav a { font-size: 11px; height: 38px; }
-    .erp-header { padding: 0 14px; }
-    .erp-content { padding: 18px 14px 30px; }
-    .metric-grid, .form-grid { grid-template-columns: 1fr; }
-}
 
 /* WPF parity: keep the browser shell visually aligned with the desktop ERP. */
 :root {
@@ -293,6 +271,9 @@ html, body { background: var(--canvas); color: var(--ink); font-family: "Segoe U
     .erp-shell.menu-open .erp-sidebar {
         transform: translateX(0);
     }
+    .erp-nav { display: flex; flex-direction: column; gap: 2px; }
+    .erp-nav a { font-size: 14px; justify-content: flex-start; padding: 10px 12px; }
+    .nav-heading { font-size: 10px; }
     .erp-backdrop {
         display: block;
         position: fixed;
