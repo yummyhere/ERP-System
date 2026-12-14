@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#173b57">
   <title>Beam Textile ERP | Textile Operations, Connected</title>
   <meta name="description" content="Explore Beam Textile ERP in your browser or download for Windows, Android, and macOS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css">
@@ -13,7 +16,15 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="Beam Textile ERP home">
-      <span class="brand-mark">BT</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+          <rect x="4" y="4" width="3.5" height="16" rx="1.5" fill="#173b57"/>
+          <rect x="10.25" y="4" width="3.5" height="16" rx="1.5" fill="#4f7c99"/>
+          <rect x="16.5" y="4" width="3.5" height="16" rx="1.5" fill="#173b57"/>
+          <rect x="3" y="6.5" width="18" height="3.2" rx="1.5" fill="#18865b"/>
+          <rect x="3" y="14.2" width="18" height="3.2" rx="1.5" fill="#2d9d73"/>
+        </svg>
+      </span>
       <span><strong>BEAM TEXTILE</strong><small>ERP ACCOUNTING</small></span>
     </a>
     <nav class="top-nav" aria-label="Primary">
@@ -26,34 +37,27 @@
   <main id="top">
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="live-dot"></span> BUILT FOR TEXTILE OPERATIONS</p>
-        <h1>Beam Textile ERP</h1>
-        <p class="intro">Purchases, sales, fabric inventory, dyeing &amp; processing, and double-entry accounting together in one unified workspace.</p>
+        <p class="eyebrow"><span class="live-dot"></span> TEXTILE OPERATIONS &amp; ACCOUNTING</p>
+        <h1>One clear ERP for textile mills &amp; traders.</h1>
+        <p class="intro">Manage purchases, fabric sales, dyeing &amp; processing, inventory, and double-entry accounting across Windows, Android, macOS, and Web.</p>
         <div class="actions">
           <a class="button primary" id="demoButton" href="https://beam-textile-erp-demo.vercel.app/login" target="_blank" rel="noopener">
-            Open Browser Demo <span class="button-arrow" aria-hidden="true">↗</span>
+            Open Browser Demo <span aria-hidden="true">↗</span>
           </a>
           <a class="button secondary" href="#downloads">
-            <span class="download-icon" aria-hidden="true">↓</span> Download Apps
+            ↓ Download Apps
           </a>
         </div>
-        <div class="quick-platforms" aria-label="Quick downloads">
-          <a class="platform-pill" id="downloadButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
-            <strong>Windows</strong><span>.exe</span>
-          </a>
-          <a class="platform-pill" id="downloadAndroidButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Android.apk">
-            <strong>Android</strong><span>.apk</span>
-          </a>
-          <a class="platform-pill" id="downloadMacButton" href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-macOS.zip">
-            <strong>macOS</strong><span>.zip</span>
-          </a>
-        </div>
-        <p class="release" id="releaseText"><span>Version 0.3.0</span><span>Offline SQLite &amp; Cloud Web</span><span>Default login: admin / Admin@123</span></p>
+        <p class="release" id="releaseText">
+          <span>Version 0.3.0</span>
+          <span>Windows · Android · macOS</span>
+          <span>Demo login: admin / Admin@123</span>
+        </p>
       </div>
 
-      <div class="product-preview" aria-label="ERP module preview">
+      <div class="product-preview" aria-label="ERP workspace preview">
         <div class="preview-window">
-          <div class="window-chrome"><span></span><span></span><span></span><small>BEAM TEXTILE ERP — LIVE WORKSPACE</small></div>
+          <div class="window-chrome"><span></span><span></span><span></span><small>Beam Textile ERP — Workspace</small></div>
           <div class="preview-app">
             <div class="preview-sidebar">
               <strong>BEAM TEXTILE</strong>
@@ -71,11 +75,11 @@
             <div class="preview-main">
               <div class="preview-header"><strong>Dashboard</strong><span>System Administrator</span></div>
               <div class="preview-content">
-                <div class="preview-title"><strong>Business Overview</strong><span>LIVE DATA</span></div>
+                <div class="preview-title"><strong>Business Overview</strong><span>● LIVE DATA</span></div>
                 <div class="metrics">
-                  <div><small>Customer Receivables</small><strong>PKR 279,400</strong></div>
-                  <div><small>Supplier Payables</small><strong>PKR 360,400</strong></div>
-                  <div><small>Inventory Value</small><strong>PKR 826,000</strong></div>
+                  <div><small>Receivables</small><strong>PKR 279,400</strong></div>
+                  <div><small>Payables</small><strong>PKR 360,400</strong></div>
+                  <div><small>Inventory</small><strong>PKR 826,000</strong></div>
                 </div>
                 <div class="preview-table">
                   <div class="table-head"><span>Date</span><span>Voucher</span><span>Module</span><span>Description</span></div>
@@ -91,9 +95,9 @@
 
     <section class="downloads-section" id="downloads">
       <div class="section-header">
-        <span class="section-kicker">CROSS-PLATFORM</span>
+        <span class="section-kicker">CROSS-PLATFORM INSTALLERS</span>
         <h2>Download for your device</h2>
-        <p>Run completely offline on your desktop or phone with local SQLite, or launch the browser demo from anywhere.</p>
+        <p>Every native app runs offline with local SQLite persistence, or you can use the browser demo from anywhere.</p>
       </div>
       <div class="download-grid">
         <article class="download-card">
@@ -102,8 +106,8 @@
             <span class="file-tag">Setup .exe</span>
           </div>
           <h3>Windows Desktop</h3>
-          <p>Native WPF desktop application with self-contained 64-bit installer for Windows 10 &amp; 11.</p>
-          <a class="button primary card-btn" data-download-msg="Downloading Windows installer (BeamTextileERP-Setup.exe)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
+          <p>Native WPF desktop application with 64-bit installer for Windows 10 and Windows 11.</p>
+          <a class="button card-btn" id="downloadButton" data-download-msg="Downloading Windows installer (BeamTextileERP-Setup.exe)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Setup.exe">
             ↓ Download for Windows
           </a>
         </article>
@@ -114,8 +118,8 @@
             <span class="file-tag">Signed .apk</span>
           </div>
           <h3>Android App</h3>
-          <p>Mobile-responsive ERP app with slide-out navigation, offline SQLite storage, and PDF/Excel sharing.</p>
-          <a class="button primary card-btn" data-download-msg="Downloading Android APK (BeamTextileERP-Android.apk)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Android.apk">
+          <p>Mobile-friendly ERP app with slide-out navigation, offline SQLite database, and PDF/Excel sharing.</p>
+          <a class="button card-btn" id="downloadAndroidButton" data-download-msg="Downloading Android APK (BeamTextileERP-Android.apk)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-Android.apk">
             ↓ Download for Android
           </a>
         </article>
@@ -126,8 +130,8 @@
             <span class="file-tag">App .zip</span>
           </div>
           <h3>macOS Desktop</h3>
-          <p>Native Mac app bundle with offline SQLite persistence. Unzip and right-click → Open on first launch.</p>
-          <a class="button primary card-btn" data-download-msg="Downloading macOS app (BeamTextileERP-macOS.zip)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-macOS.zip">
+          <p>Native Mac app bundle with offline SQLite storage. Unzip and right-click → Open on first launch.</p>
+          <a class="button card-btn" id="downloadMacButton" data-download-msg="Downloading macOS app (BeamTextileERP-macOS.zip)..." href="https://github.com/yummyhere/ERP-System/releases/latest/download/BeamTextileERP-macOS.zip">
             ↓ Download for macOS
           </a>
         </article>
