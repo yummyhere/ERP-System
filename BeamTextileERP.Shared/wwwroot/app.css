@@ -267,14 +267,61 @@ html, body { background: var(--canvas); color: var(--ink); font-family: "Segoe U
 .action-error { margin: 0 0 10px; border: 1px solid #f0c2c2; background: #fdf2f2; color: #b42318; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
 
 
+.header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.menu-toggle { display: none; width: 38px; height: 38px; padding: 9px 7px; border: 1px solid #d4dce3; border-radius: 6px; background: white; cursor: pointer; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+.menu-toggle span { display: block; width: 100%; height: 2px; background: #173b57; border-radius: 2px; }
+.erp-backdrop { display: none; }
+.live-data { background: #edf7f2; border: 1px solid #b7dfc8; border-radius: 6px; color: #18865b; padding: 6px 10px; font-size: 11px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.logout-link { height: 34px; display: inline-flex; align-items: center; border: 1px solid #d4dce3; border-radius: 6px; color: #18212b; padding: 0 12px; background: white; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+
 @media (max-width: 900px) {
-    .erp-shell { grid-template-columns: 235px minmax(0, 1fr); }
-    .wpf-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .erp-shell { grid-template-columns: 1fr; }
+    .menu-toggle { display: flex; }
+    .erp-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 260px;
+        height: 100vh;
+        z-index: 1050;
+        padding-top: calc(20px + env(safe-area-inset-top, 0px));
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+    }
+    .erp-shell.menu-open .erp-sidebar {
+        transform: translateX(0);
+    }
+    .erp-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        z-index: 1040;
+    }
+    .erp-header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        height: auto;
+        min-height: 56px;
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+    }
+    .header-title { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .erp-content { padding: 14px 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
+    .wpf-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metric-card { min-height: 80px; padding: 14px; }
+    .metric-card strong { font-size: 17px; margin-top: 6px; }
+    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .account-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .account-search { flex-wrap: wrap; }
+    .account-search input, .account-search select { width: 100%; }
 }
 @media (max-width: 560px) {
-    .erp-shell { grid-template-columns: 1fr; }
-    .erp-sidebar { height: auto; position: static; }
-    .erp-nav { display: block; }
+    .user-name { display: none; }
     .wpf-metrics { grid-template-columns: 1fr; }
-    .wpf-login-card { width: calc(100% - 32px); }
+    .form-grid { grid-template-columns: 1fr; }
+    .module-search { width: 100%; }
+    .wpf-login-card { width: calc(100% - 28px); min-height: auto; padding: 36px 20px 24px; }
 }
