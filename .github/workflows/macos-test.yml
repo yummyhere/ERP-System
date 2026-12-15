@@ -1,0 +1,214 @@
+name: macOS Automated App Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag to test (e.g. v0.3.0 or latest)'
+        required: false
+        default: 'v0.3.0'
+  release:
+    types: [published, edited, released]
+
+jobs:
+  verify-macos-app:
+    runs-on: macos-15
+    permissions:
+      contents: read
+    steps:
+      - name: Check release asset availability and download BeamTextileERP-macOS.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p test-workspace/extracted test-workspace/report
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG="${{ github.event.inputs.release_tag }}"
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" = "latest" ]; then
+            TAG=$(gh release view -R "${{ github.repository }}" --json tagName --jq '.tagName')
+          fi
+          echo "TARGET_TAG=$TAG" >> "$GITHUB_ENV"
+
+          ASSET_EXISTS=$(gh release view "$TAG" -R "${{ github.repository }}" --json assets --jq '.assets[] | select(.name=="BeamTextileERP-macOS.zip") | .name')
+          if [ -z "$ASSET_EXISTS" ]; then
+            echo "BeamTextileERP-macOS.zip not found in release $TAG. Skipping verification."
+            echo "SKIP_TEST=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "SKIP_TEST=false" >> "$GITHUB_ENV"
+
+          gh release download "$TAG" -R "${{ github.repository }}" -p "BeamTextileERP-macOS.zip" -D test-workspace
+          ls -lh test-workspace/BeamTextileERP-macOS.zip
+
+      - name: Extract BeamTextileERP.Maui.app
+        if: env.SKIP_TEST != 'true'
+        run: |
+          ditto -x -k test-workspace/BeamTextileERP-macOS.zip test-workspace/extracted
+          test -d test-workspace/extracted/BeamTextileERP.Maui.app
+          ls -la test-workspace/extracted/BeamTextileERP.Maui.app/Contents
+
+      - name: Verify bundle, Info.plist, architecture, signing, dependencies, and launch probe
+        if: env.SKIP_TEST != 'true'
+        run: |
+          APP="test-workspace/extracted/BeamTextileERP.Maui.app"
+          EXE="$APP/Contents/MacOS/BeamTextileERP.Maui"
+          PLIST="$APP/Contents/Info.plist"
+          REPORT="test-workspace/report/macos-test-report.md"
+
+          {
+            echo "# Beam Textile ERP — macOS Automated Verification Report"
+            echo ""
+            echo "- **Repository:** \`${{ github.repository }}\`"
+            echo "- **Release Tag:** \`${{ env.TARGET_TAG }}\`"
+            echo "- **Runner:** \`macos-15\` ($(uname -m), macOS $(sw_vers -productVersion))"
+            echo "- **Timestamp (UTC):** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo ""
+            echo "## 1. Bundle & Structure Checks"
+          } > "$REPORT"
+
+          # 1. Bundle structure
+          for required_path in \
+            "$APP/Contents/Info.plist" \
+            "$APP/Contents/PkgInfo" \
+            "$EXE" \
+            "$APP/Contents/MonoBundle" \
+            "$APP/Contents/Resources/wwwroot" \
+            "$APP/Contents/_CodeSignature/CodeResources"; do
+            if [ -e "$required_path" ]; then
+              echo "- PASS: \`${required_path#test-workspace/extracted/}\` exists" >> "$REPORT"
+            else
+              echo "- FAIL: Missing \`${required_path#test-workspace/extracted/}\`" >> "$REPORT"
+              exit 1
+            fi
+          done
+
+          # 2. Info.plist validation
+          plutil -lint "$PLIST"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST")
+          BUNDLE_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")
+          BUNDLE_EXE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$PLIST")
+          BUNDLE_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$PLIST")
+          {
+            echo ""
+            echo "## 2. Info.plist Validation"
+            echo "- PASS: \`plutil -lint\` succeeded"
+            echo "- **CFBundleIdentifier:** \`$BUNDLE_ID\`"
+            echo "- **CFBundleDisplayName:** \`$BUNDLE_NAME\`"
+            echo "- **CFBundleExecutable:** \`$BUNDLE_EXE\`"
+            echo "- **CFBundleShortVersionString:** \`$BUNDLE_VER\`"
+            echo "- **LSMinimumSystemVersion:** \`$MIN_OS\`"
+          } >> "$REPORT"
+
+          # 3. Executable & Architecture
+          test -x "$EXE"
+          LIPO_INFO=$(lipo -info "$EXE")
+          FILE_INFO=$(file "$EXE")
+          ROSETTA_OK="No"
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then
+            ROSETTA_OK="Yes"
+          fi
+          {
+            echo ""
+            echo "## 3. Executable & Architecture"
+            echo "- PASS: Executable permission verified (\`chmod +x\`)"
+            echo "- **lipo:** \`$LIPO_INFO\`"
+            echo "- **file:** \`$FILE_INFO\`"
+            echo "- **Rosetta 2 x86_64 execution available on runner:** $ROSETTA_OK"
+          } >> "$REPORT"
+
+          # 4. Code Signature
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          SIGN_INFO=$(codesign -dv --verbose=2 "$APP" 2>&1 || true)
+          {
+            echo ""
+            echo "## 4. Code Signature"
+            echo "- PASS: \`codesign --verify --deep --strict\` passed"
+            echo '```'
+            echo "$SIGN_INFO"
+            echo '```'
+          } >> "$REPORT"
+
+          # 5. Runtime Dependencies
+          {
+            echo ""
+            echo "## 5. Runtime Dependencies & Assets"
+          } >> "$REPORT"
+
+          for dep in \
+            "Contents/MonoBundle/BeamTextileERP.Maui.dll" \
+            "Contents/MonoBundle/BeamTextileERP.Shared.dll" \
+            "Contents/MonoBundle/BeamTextileERP.Infrastructure.dll" \
+            "Contents/MonoBundle/BeamTextileERP.Application.dll" \
+            "Contents/MonoBundle/BeamTextileERP.Domain.dll" \
+            "Contents/MonoBundle/Microsoft.Maui.Controls.dll" \
+            "Contents/MonoBundle/Microsoft.AspNetCore.Components.WebView.Maui.dll" \
+            "Contents/MonoBundle/Microsoft.EntityFrameworkCore.Sqlite.dll" \
+            "Contents/MonoBundle/Microsoft.Data.Sqlite.dll" \
+            "Contents/MonoBundle/ClosedXML.dll" \
+            "Contents/MonoBundle/libe_sqlite3.dylib" \
+            "Contents/Resources/wwwroot/index.html.gz" \
+            "Contents/Resources/wwwroot/_content/BeamTextileERP.Shared/app.css.gz"; do
+            if [ -e "$APP/$dep" ]; then
+              echo "- PASS: \`$dep\`" >> "$REPORT"
+            else
+              echo "- FAIL: Missing \`$dep\`" >> "$REPORT"
+              exit 1
+            fi
+          done
+
+          # QuestPDF native limitation check
+          QPDF_FOUND=$(find "$APP" \( -name "libqpdf.dylib" -o -name "libQuestPdfSkia.dylib" \) | wc -l | tr -d ' ')
+          {
+            echo ""
+            echo "## 6. Known Limitations"
+            if [ "$QPDF_FOUND" -eq 0 ]; then
+              echo "- KNOWN LIMITATION: QuestPDF native libraries (\`libqpdf.dylib\`, \`libQuestPdfSkia.dylib\`) are not present in the Mac Catalyst bundle (QuestPDF 2025.7.4 does not ship Mac Catalyst native binaries). **PDF export is NOT supported/verified on macOS in this build.**"
+            else
+              echo "- NOTE: QuestPDF native libraries detected ($QPDF_FOUND)."
+            fi
+          } >> "$REPORT"
+
+          # 7. Dynamic linkage & headless launch probe
+          OTOOL_OUT=$(otool -L "$EXE")
+          LAUNCH_STATUS="Not attempted"
+          if [ "$ROSETTA_OK" = "Yes" ]; then
+            "$EXE" >/tmp/beam_launch.log 2>&1 &
+            APP_PID=$!
+            sleep 4
+            if kill -0 "$APP_PID" 2>/dev/null; then
+              LAUNCH_STATUS="Process stayed alive for 4s in headless session (PID $APP_PID); terminated cleanly. Note: No interactive GUI verification was performed."
+              kill "$APP_PID" 2>/dev/null || true
+              wait "$APP_PID" 2>/dev/null || true
+            else
+              wait "$APP_PID" || EXIT_CODE=$?
+              LAUNCH_STATUS="Process exited early in headless runner (exit code ${EXIT_CODE:-0}). Log: $(tail -n 5 /tmp/beam_launch.log | tr '\n' ' ')"
+            fi
+          else
+            LAUNCH_STATUS="Skipped execution because Rosetta 2 x86_64 translation is not available on this runner."
+          fi
+
+          {
+            echo ""
+            echo "## 7. Headless Runner Launch Probe & GUI Limitation"
+            echo "- **Dynamic linkage (\`otool -L\`):**"
+            echo '```'
+            echo "$OTOOL_OUT"
+            echo '```'
+            echo "- **Launch probe result:** $LAUNCH_STATUS"
+            echo "- **GUI Testing Limitation:** GitHub Actions \`macos-15\` runners are headless and do not provide an interactive desktop GUI session. Visual UI rendering, login interaction, SQLite data entry, and navigation clicks were **NOT** tested by this automated workflow and must be verified on a physical Mac."
+          } >> "$REPORT"
+
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload macOS test report and extracted app
+        if: always() && env.SKIP_TEST != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-verification-results
+          path: |
+            test-workspace/report/macos-test-report.md
+            test-workspace/extracted/BeamTextileERP.Maui.app
+          if-no-files-found: warn
