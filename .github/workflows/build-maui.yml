@@ -54,9 +54,15 @@ jobs:
       - name: Publish macOS app
         run: |
           dotnet publish BeamTextileERP.Maui/BeamTextileERP.Maui.csproj -f net9.0-maccatalyst -c Release -p:CheckEolWorkloads=false -p:CreatePackage=false
-          APP_PATH=$(find BeamTextileERP.Maui/bin/Release/net9.0-maccatalyst -name "*.app" -maxdepth 4 | head -n 1)
+          APP_PATH=$(find BeamTextileERP.Maui/bin/Release/net9.0-maccatalyst -maxdepth 2 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            APP_PATH=$(find BeamTextileERP.Maui/bin/Release/net9.0-maccatalyst -maxdepth 4 -name "*.app" | head -n 1)
+          fi
           echo "Found macOS app bundle: $APP_PATH"
           test -n "$APP_PATH"
+          lipo -info "$APP_PATH/Contents/MacOS/BeamTextileERP.Maui"
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
           mkdir -p macos-dist
           ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" macos-dist/BeamTextileERP-macOS.zip
       - uses: actions/upload-artifact@v4

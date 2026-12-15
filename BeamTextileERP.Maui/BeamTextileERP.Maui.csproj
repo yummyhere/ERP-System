@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net9.0-maccatalyst</TargetFrameworks>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('osx'))">net10.0-android</TargetFrameworks>
+    <RuntimeIdentifiers Condition="$([MSBuild]::IsOSPlatform('osx'))">maccatalyst-arm64;maccatalyst-x64</RuntimeIdentifiers>
     <OutputType>Exe</OutputType>
     <RootNamespace>BeamTextileERP.Maui</RootNamespace>
     <UseMaui>true</UseMaui>
