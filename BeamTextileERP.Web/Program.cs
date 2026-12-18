@@ -78,7 +78,9 @@ if (usePostgres)
                 maxRetryDelay: TimeSpan.FromSeconds(5),
                 errorCodesToAdd: null);
             npgsql.CommandTimeout(30);
-        }));
+        }),
+        contextLifetime: ServiceLifetime.Transient,
+        optionsLifetime: ServiceLifetime.Singleton);
     builder.Services.AddDataProtection()
         .SetApplicationName("BeamTextileERP")
         .PersistKeysToDbContext<BeamDbContext>();
@@ -86,7 +88,10 @@ if (usePostgres)
 else
 {
     var dpSecret = builder.Configuration["DATA_PROTECTION_SECRET"] ?? "BeamTextileERP-Stateless-Demo-Key-2026";
-    builder.Services.AddDbContext<BeamDbContext>(options => options.UseSqlite(sqliteConnectionString));
+    builder.Services.AddDbContext<BeamDbContext>(
+        options => options.UseSqlite(sqliteConnectionString),
+        contextLifetime: ServiceLifetime.Transient,
+        optionsLifetime: ServiceLifetime.Singleton);
     builder.Services.AddDataProtection()
         .SetApplicationName("BeamTextileERP")
         .AddKeyManagementOptions(options =>

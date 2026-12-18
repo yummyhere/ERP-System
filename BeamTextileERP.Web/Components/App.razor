@@ -13,11 +13,11 @@
     <link rel="stylesheet" href="BeamTextileERP.Web.styles.css" />
     <link rel="icon" type="image/svg+xml" href="_content/BeamTextileERP.Shared/favicon.svg" />
     <link rel="icon" type="image/png" href="_content/BeamTextileERP.Shared/favicon.png" />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     <div id="components-reconnect-modal" class="reconnect-banner">
         <span>Reconnecting to Beam Textile ERP server...</span>
         <button type="button" onclick="window.location.reload()">Reload</button>
