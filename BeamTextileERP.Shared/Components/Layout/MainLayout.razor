@@ -29,7 +29,7 @@
                         <ChildContent>
                             @Body
                         </ChildContent>
-                        <ErrorContent>
+                        <ErrorContent Context="errorEx">
                             <div class="action-error">
                                 <strong>Temporary connection issue.</strong> The server connection was interrupted.
                                 <button type="button" class="secondary-button" style="margin-left:12px;" @onclick="RecoverAsync">Retry</button>
