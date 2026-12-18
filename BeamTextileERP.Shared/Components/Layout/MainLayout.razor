@@ -25,7 +25,17 @@
                     </div>
                 </header>
                 <article class="erp-content">
-                    @Body
+                    <ErrorBoundary @ref="_errorBoundary">
+                        <ChildContent>
+                            @Body
+                        </ChildContent>
+                        <ErrorContent>
+                            <div class="action-error">
+                                <strong>Temporary connection issue.</strong> The server connection was interrupted.
+                                <button type="button" class="secondary-button" style="margin-left:12px;" @onclick="RecoverAsync">Retry</button>
+                            </div>
+                        </ErrorContent>
+                    </ErrorBoundary>
                 </article>
             </main>
         </div>
@@ -43,6 +53,7 @@
 
 @code {
     private bool _menuOpen;
+    private ErrorBoundary? _errorBoundary;
 
     private string PageTitle => Navigation.Uri switch
     {
@@ -75,8 +86,11 @@
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
         _menuOpen = false;
+        _errorBoundary?.Recover();
         InvokeAsync(StateHasChanged);
     }
+
+    private void RecoverAsync() => _errorBoundary?.Recover();
 
     private Task SignOutAsync() => SessionService.SignOutAsync();
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;

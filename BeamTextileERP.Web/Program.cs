@@ -70,7 +70,15 @@ builder.Services.AddSingleton(new WebDatabaseOptions(databasePath, usePostgres))
 if (usePostgres)
 {
     var npgsqlConnectionString = BuildNpgsqlConnectionString(rawPostgres!);
-    builder.Services.AddDbContext<BeamDbContext>(options => options.UseNpgsql(npgsqlConnectionString));
+    builder.Services.AddDbContext<BeamDbContext>(options =>
+        options.UseNpgsql(npgsqlConnectionString, npgsql =>
+        {
+            npgsql.EnableRetryOnFailure(
+                maxRetryCount: 4,
+                maxRetryDelay: TimeSpan.FromSeconds(5),
+                errorCodesToAdd: null);
+            npgsql.CommandTimeout(30);
+        }));
     builder.Services.AddDataProtection()
         .SetApplicationName("BeamTextileERP")
         .PersistKeysToDbContext<BeamDbContext>();
@@ -304,26 +312,35 @@ app.Run();
 
 static string BuildNpgsqlConnectionString(string raw)
 {
+    NpgsqlConnectionStringBuilder csb;
     if (!raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
         !raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
     {
-        return raw;
+        csb = new NpgsqlConnectionStringBuilder(raw);
+    }
+    else
+    {
+        var uri = new Uri(raw);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var username = Uri.UnescapeDataString(userInfo[0]);
+        var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
+        var database = uri.AbsolutePath.TrimStart('/');
+
+        csb = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Username = username,
+            Password = password,
+            Database = database,
+            SslMode = SslMode.Require,
+        };
     }
 
-    var uri = new Uri(raw);
-    var userInfo = uri.UserInfo.Split(':', 2);
-    var username = Uri.UnescapeDataString(userInfo[0]);
-    var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
-    var database = uri.AbsolutePath.TrimStart('/');
-
-    var csb = new NpgsqlConnectionStringBuilder
-    {
-        Host = uri.Host,
-        Port = uri.Port > 0 ? uri.Port : 5432,
-        Username = username,
-        Password = password,
-        Database = database,
-        SslMode = SslMode.Require,
-    };
+    csb.KeepAlive = 30;
+    csb.ConnectionIdleLifetime = 60;
+    csb.ConnectionPruningInterval = 10;
+    csb.Timeout = 30;
+    csb.CommandTimeout = 30;
     return csb.ConnectionString;
 }
