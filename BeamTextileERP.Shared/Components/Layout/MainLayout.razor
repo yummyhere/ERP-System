@@ -20,7 +20,10 @@
                         <div class="header-title">@PageTitle</div>
                     </div>
                     <div class="header-actions">
-                        <span class="user-name">@context.User.Identity?.Name (@context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span>
+                        <span class="user-profile">
+                            <span class="user-avatar">@GetInitial(context.User.Identity?.Name)</span>
+                            <span class="user-name">@context.User.Identity?.Name (@context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span>
+                        </span>
                         <button type="button" class="logout-link" @onclick="SignOutAsync">Sign Out</button>
                     </div>
                 </header>
@@ -91,6 +94,9 @@
     }
 
     private void RecoverAsync() => _errorBoundary?.Recover();
+
+    private static string GetInitial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "U" : name.Trim()[0].ToString().ToUpperInvariant();
 
     private Task SignOutAsync() => SessionService.SignOutAsync();
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
