@@ -306,7 +306,25 @@ tbody tr td:last-child { border-radius: 0 10px 10px 0; }
 }
 
 /* Toolbars, Buttons & Inputs */
-.toolbar, .module-toolbar, .account-toolbar { margin-bottom: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.toolbar { margin-bottom: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.module-toolbar, .account-toolbar {
+    margin: 0;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.toolbar-spacer { flex: 1; }
+.toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.module-toolbar > .primary-button,
+.module-toolbar > .navy-button,
+.module-toolbar > .soft-button { flex-shrink: 0; }
+.panel > .metric-grid,
+.panel > .report-summary-bar { margin: 16px 20px 0; }
 .toolbar input, .module-search, .account-search input {
     width: 280px;
     max-width: 100%;
