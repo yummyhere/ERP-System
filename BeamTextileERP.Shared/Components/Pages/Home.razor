@@ -6,6 +6,7 @@
 
 <section class="page-heading wpf-heading">
     <div>
+        <span class="page-kicker">Executive Summary</span>
         <h1>Business Overview</h1>
         <p>Live position from customers, suppliers, inventory, and posted vouchers</p>
     </div>
@@ -19,22 +20,55 @@
 else
 {
     <div class="metric-grid wpf-metrics">
-        <article class="metric-card"><span>Customer Receivables</span><strong>@PkR(_receivable)</strong></article>
-        <article class="metric-card"><span>Supplier Payables</span><strong>@PkR(_payable)</strong></article>
-        <article class="metric-card"><span>Inventory Value</span><strong>@PkR(_inventoryValue)</strong></article>
-        <article class="metric-card"><span>Posted Vouchers</span><strong>@_voucherCount.ToString("N0")</strong></article>
+        <article class="metric-card accent-emerald">
+            <div class="metric-top"><span>Customer Receivables</span><span class="metric-tag">AR</span></div>
+            <strong>@PkR(_receivable)</strong>
+            <small>Opening + pending sales</small>
+        </article>
+        <article class="metric-card accent-amber">
+            <div class="metric-top"><span>Supplier Payables</span><span class="metric-tag">AP</span></div>
+            <strong>@PkR(_payable)</strong>
+            <small>Opening + pending bills</small>
+        </article>
+        <article class="metric-card accent-navy">
+            <div class="metric-top"><span>Inventory Value</span><span class="metric-tag">INV</span></div>
+            <strong>@PkR(_inventoryValue)</strong>
+            <small>Net fabric stock valuation</small>
+        </article>
+        <article class="metric-card accent-teal">
+            <div class="metric-top"><span>Posted Vouchers</span><span class="metric-tag">GL</span></div>
+            <strong>@_voucherCount.ToString("N0")</strong>
+            <small>Balanced journal entries</small>
+        </article>
     </div>
 
     <section class="panel wpf-transactions">
-        <div class="panel-header"><h2>Recent Transactions</h2></div>
+        <div class="panel-header">
+            <h2>Recent Transactions</h2>
+            <a href="journal-vouchers">View all vouchers →</a>
+        </div>
         <div class="table-wrap">
-            <table><thead><tr><th>Date</th><th>Voucher</th><th>Module</th><th>Description</th></tr></thead>
-            <tbody>
-            @foreach (var voucher in RecentVouchers)
-            {
-                <tr><td>@voucher.VoucherDate.ToString("dd-MMM-yyyy")</td><td>@voucher.VoucherNumber</td><td>@voucher.SourceModule</td><td>@voucher.Description</td></tr>
-            }
-            </tbody></table>
+            <table>
+                <thead><tr><th>Date</th><th>Voucher</th><th>Module</th><th>Description</th></tr></thead>
+                <tbody>
+                @if (!RecentVouchers.Any())
+                {
+                    <tr><td colspan="4" class="empty-state">No posted vouchers yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var voucher in RecentVouchers)
+                    {
+                        <tr>
+                            <td>@voucher.VoucherDate.ToString("dd-MMM-yyyy")</td>
+                            <td><strong>@voucher.VoucherNumber</strong></td>
+                            <td><span class="module-pill">@voucher.SourceModule</span></td>
+                            <td>@voucher.Description</td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
         </div>
     </section>
 }

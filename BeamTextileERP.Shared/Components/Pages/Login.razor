@@ -6,34 +6,66 @@
 <PageTitle>Beam Textile ERP - Sign in</PageTitle>
 
 <main class="wpf-login-page">
-    <section class="wpf-login-card">
-        <header>
-            <h1>BEAM TEXTILE</h1>
-            <p>ERP Accounting System</p>
-        </header>
+    <section class="login-showcase" aria-hidden="true">
+        <div class="showcase-inner">
+            <div class="showcase-badge">
+                <span class="live-dot-sm"></span> TEXTILE ENTERPRISE SUITE
+            </div>
+            <h2>Precision accounting for modern textile operations.</h2>
+            <p>Manage fabric masters, yarn &amp; cloth invoices, dyeing processing, live stock valuation, and balanced double-entry ledgers in one workspace.</p>
+            <div class="showcase-pills">
+                <span>Double-Entry Ledgers</span>
+                <span>Fabric &amp; Lot Inventory</span>
+                <span>Dyeing &amp; Processing</span>
+                <span>PDF &amp; Excel Reports</span>
+            </div>
+        </div>
+    </section>
 
-        @if (ShowError)
-        {
-            <div class="login-error">Invalid username or password.</div>
-        }
+    <section class="login-form-pane">
+        <div class="wpf-login-card">
+            <header>
+                <div class="login-logo">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+                        <rect x="4" y="4" width="3.5" height="16" rx="1.5" fill="#173b57"/>
+                        <rect x="10.25" y="4" width="3.5" height="16" rx="1.5" fill="#4f7c99"/>
+                        <rect x="16.5" y="4" width="3.5" height="16" rx="1.5" fill="#173b57"/>
+                        <rect x="3" y="6.5" width="18" height="3.2" rx="1.5" fill="#18865b"/>
+                        <rect x="3" y="14.2" width="18" height="3.2" rx="1.5" fill="#2d9d73"/>
+                    </svg>
+                </div>
+                <h1>BEAM TEXTILE</h1>
+                <p>Sign in to your ERP Accounting workspace</p>
+            </header>
 
-        @if (SessionService.UsesHttpFormLogin)
-        {
-            <form method="post" action="/auth/login">
-                <AntiforgeryToken />
-                <label>Username<input name="username" autocomplete="username" required autofocus /></label>
-                <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
-                <button type="submit">SIGN IN</button>
-            </form>
-        }
-        else
-        {
-            <form @onsubmit="HandleMauiLoginAsync" @onsubmit:preventDefault>
-                <label>Username<input @bind="_username" autocomplete="username" required autofocus /></label>
-                <label>Password<input @bind="_password" type="password" autocomplete="current-password" required /></label>
-                <button type="submit" disabled="@_busy">@(_busy ? "SIGNING IN..." : "SIGN IN")</button>
-            </form>
-        }
+            @if (ShowError)
+            {
+                <div class="login-error">Invalid username or password. Please try again.</div>
+            }
+
+            @if (SessionService.UsesHttpFormLogin)
+            {
+                <form method="post" action="/auth/login">
+                    <AntiforgeryToken />
+                    <label>Username<input name="username" placeholder="Enter username" autocomplete="username" required autofocus /></label>
+                    <label>Password<input name="password" type="password" placeholder="Enter password" autocomplete="current-password" required /></label>
+                    <button type="submit">Sign In to Workspace</button>
+                </form>
+            }
+            else
+            {
+                <form @onsubmit="HandleMauiLoginAsync" @onsubmit:preventDefault>
+                    <label>Username<input @bind="_username" placeholder="Enter username" autocomplete="username" required autofocus /></label>
+                    <label>Password<input @bind="_password" type="password" placeholder="Enter password" autocomplete="current-password" required /></label>
+                    <button type="submit" disabled="@_busy">@(_busy ? "Signing In..." : "Sign In to Workspace")</button>
+                </form>
+            }
+
+            <div class="login-hint">
+                <span>Demo credentials:</span>
+                <code>admin</code> / <code>Admin@123</code>
+            </div>
+        </div>
     </section>
 </main>
 
